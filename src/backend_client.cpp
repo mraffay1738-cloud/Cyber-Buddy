@@ -45,10 +45,16 @@ static unsigned long requestStartedAt = 0;
 static bool mdnsStarted = false;
 static bool haveBackendIp = false;
 static IPAddress backendIp;
+static unsigned long lastLookupAt = 0;
+static bool lookedUpOnce = false;
+static const unsigned long LOOKUP_RETRY_MS = 60000;   // don't slow every message if the lookup fails
 
 #ifdef BACKEND_HOSTNAME
 static void resolveBackend()
 {
+  lookedUpOnce = true;
+  lastLookupAt = millis();
+
   if (!mdnsStarted) {
     mdnsStarted = MDNS.begin("cyber-buddy");
     if (!mdnsStarted) Serial.println("[backend] Could not start mDNS");
@@ -74,7 +80,9 @@ static void resolveBackend()
 static String backendUrl()
 {
 #ifdef BACKEND_HOSTNAME
-  if (!haveBackendIp) resolveBackend();
+  if (!haveBackendIp && (!lookedUpOnce || millis() - lastLookupAt >= LOOKUP_RETRY_MS)) {
+    resolveBackend();
+  }
   if (haveBackendIp) {
     return String("http://") + backendIp.toString() + ":" + String(BACKEND_PORT) + "/chat";
   }
@@ -184,10 +192,13 @@ static void networkTask(void *)
 
 #ifdef BACKEND_HOSTNAME
   // Find the laptop once at startup, so the Serial Monitor shows it early.
-  for (int i = 0; i < 30 && WiFi.status() != WL_CONNECTED; i++) {
+  for (int i = 0; i < 60 && WiFi.status() != WL_CONNECTED; i++) {   // up to 30 s
     vTaskDelay(pdMS_TO_TICKS(500));
   }
-  if (WiFi.status() == WL_CONNECTED) resolveBackend();
+  if (WiFi.status() == WL_CONNECTED) {
+    vTaskDelay(pdMS_TO_TICKS(2000));   // give the fresh connection a moment before mDNS
+    resolveBackend();
+  }
 #endif
 
   for (;;) {
@@ -216,7 +227,7 @@ bool sendChatMessage(const char *message)
     return false;
   }
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("[backend] Wi-Fi is not connected yet.");
+    Serial.println("[backend] Wi-Fi is not connected yet. Wait for \"Wi-Fi: connected\" and try again.");
     return false;
   }
 

@@ -10,8 +10,40 @@
 static unsigned long lastRetryTime = 0;
 static bool wasConnected = false;
 
+// Prints why Wi-Fi refused or dropped the connection (wrong password,
+// network not found, ...). A repeated reason is printed at most every 5 s.
+static void onWifiDisconnected(WiFiEvent_t, WiFiEventInfo_t info)
+{
+  static uint8_t lastReason = 0;
+  static unsigned long lastPrint = 0;
+  uint8_t reason = info.wifi_sta_disconnected.reason;
+  if (reason == lastReason && millis() - lastPrint < 5000) return;
+  lastReason = reason;
+  lastPrint = millis();
+
+  const char *hint = "";
+  switch (reason) {
+    case WIFI_REASON_NO_AP_FOUND:
+      hint = " -> network not found: is the hotspot on and set to 2.4 GHz?"; break;
+    case WIFI_REASON_AUTH_FAIL:
+    case WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:
+    case WIFI_REASON_HANDSHAKE_TIMEOUT:
+      hint = " -> usually a wrong WIFI_PASSWORD in secrets.h"; break;
+    case WIFI_REASON_ASSOC_TOOMANY:
+      hint = " -> the hotspot is full: disconnect another device"; break;
+    case WIFI_REASON_ASSOC_FAIL:
+    case WIFI_REASON_AUTH_EXPIRE:
+    case WIFI_REASON_ASSOC_EXPIRE:
+      hint = " -> the hotspot refused the ESP32: turn the hotspot off and on"; break;
+    default: break;
+  }
+  Serial.printf("\nWi-Fi: disconnected, reason %u (%s)%s\n",
+                reason, WiFi.disconnectReasonName((wifi_err_reason_t)reason), hint);
+}
+
 bool initWifi()
 {
+  WiFi.onEvent(onWifiDisconnected, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -19,12 +51,18 @@ bool initWifi()
 
   Serial.printf("Wi-Fi: connecting to \"%s\"", WIFI_SSID);
 
+  // A phone hotspot can refuse a quickly restarted ESP32 for ~10 s (it still
+  // remembers the old connection), so wait long enough to get through that.
   unsigned long start = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - start < WIFI_CONNECT_TIMEOUT_MS) {
-    delay(250);
+    delay(500);
     Serial.print(".");
   }
   Serial.println();
+
+  if (!isWifiConnected()) {
+    Serial.println("Wi-Fi: not connected yet, still trying in the background");
+  }
 
   lastRetryTime = millis();
   updateWifi();   // prints the result
@@ -44,10 +82,14 @@ void updateWifi()
   }
   wasConnected = connected;
 
-  if (!connected && millis() - lastRetryTime >= WIFI_RETRY_INTERVAL_MS) {
+  // Auto-reconnect normally handles this. As a safety net, nudge it now and
+  // then; not too often, or we would cut off an attempt that is about to work.
+  if (connected) {
     lastRetryTime = millis();
-    WiFi.disconnect();
-    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  }
+  else if (millis() - lastRetryTime >= WIFI_RETRY_INTERVAL_MS) {
+    lastRetryTime = millis();
+    WiFi.reconnect();
   }
 }
 
