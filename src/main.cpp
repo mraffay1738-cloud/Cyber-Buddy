@@ -9,6 +9,9 @@
 #include "head.h"
 #include "expression_controller.h"
 #include "chat_emotions.h"
+#include "wifi_manager.h"
+#include "backend_client.h"
+#include "serial_chat.h"
 
 #if CHAT_DEMO
 // Cycles through the chat emotions so every face can be checked on the screen.
@@ -46,10 +49,25 @@ void setup() {
     }
   }
 
+  // Show a message while Wi-Fi connects (can take a few seconds).
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(WHITE);
+  display.setCursor(16, 28);
+  display.print("Connecting Wi-Fi...");
+  display.display();
+
+  initWifi();            // keeps retrying in the background if this times out
+  initBackendClient();
+
   display.clearDisplay();
   display.display();
 
-  initSensors();   // pads must not be touched during this
+  // Measure the touch pads after Wi-Fi is on, so the baseline includes any
+  // Wi-Fi noise. Pads must not be touched during this.
+  initSensors();
+
+  Serial.println("Ready. Type a message in the Serial Monitor and press Enter.");
 
   lastInteractionTime = millis();
   setMood(IDLE);
@@ -59,6 +77,10 @@ void loop() {
 #if CHAT_DEMO
   runChatDemo();
 #endif
+
+  updateWifi();
+  updateSerialChat();
+  updateBackendClient();   // applies the AI emotion when a reply arrives
 
   readSensors();
   updateBrain();

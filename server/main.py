@@ -1,8 +1,9 @@
 
 import os
 import json
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+import secrets
+from fastapi import FastAPI, HTTPException, Header, Depends
+from pydantic import BaseModel, Field
 from openai import OpenAI
 from dotenv import load_dotenv
 
@@ -16,8 +17,27 @@ EMOTIONS = [
     "EXCITED", "EMPATHETIC"
 ]
 
+MAX_MESSAGE_LENGTH = 500
+
+
 class ChatRequest(BaseModel):
-    message: str
+    message: str = Field(min_length=1, max_length=MAX_MESSAGE_LENGTH)
+
+
+def verify_robot_token(x_robot_token: str | None = Header(default=None)):
+    """Only clients that send the shared ROBOT_TOKEN may use protected endpoints."""
+    expected = os.getenv("ROBOT_TOKEN")
+
+    if not expected:
+        # Fail closed: never run unprotected because the token was forgotten.
+        raise HTTPException(
+            status_code=503,
+            detail="ROBOT_TOKEN is not set on the server"
+        )
+
+    if not x_robot_token or not secrets.compare_digest(x_robot_token, expected):
+        raise HTTPException(status_code=401, detail="Invalid or missing robot token")
+
 
 def get_ai_client():
     key = os.getenv("OPENROUTER_API_KEY")
@@ -41,7 +61,7 @@ def home():
 def health():
     return {"status": "online"}
 
-@app.post("/chat")
+@app.post("/chat", dependencies=[Depends(verify_robot_token)])
 def chat(request: ChatRequest):
 
     client = get_ai_client()

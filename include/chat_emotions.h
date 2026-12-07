@@ -20,4 +20,9 @@ void setChatEmotion(ChatEmotion emotion);
 void resetChatEmotion();
 ChatEmotion getChatEmotion();
 
+// Applies an emotion name from the backend ("HAPPY", "SAD", ... "NEUTRAL").
+// NEUTRAL calls resetChatEmotion(). Unknown names are ignored.
+// Returns true if the name was recognised.
+bool applyChatEmotionName(const char *name);
+
 #endif

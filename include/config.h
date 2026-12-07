@@ -37,4 +37,21 @@
 // 0 = stay until resetChatEmotion() is called.
 #define CHAT_EMOTION_DURATION_MS 8000
 
+// ================= NETWORK =================
+// Wi-Fi name/password, backend URL and token live in secrets.h (not committed).
+
+// How long setup() waits for Wi-Fi before starting anyway (it keeps retrying).
+#define WIFI_CONNECT_TIMEOUT_MS 10000
+// How often to retry while Wi-Fi is down.
+#define WIFI_RETRY_INTERVAL_MS 15000
+// Lower transmit power = smaller current spikes. Helps prevent brownout resets
+// while the servo is powered from the ESP32's 5V pin.
+#define WIFI_TX_POWER WIFI_POWER_15dBm
+
+// Free AI models can be slow; give up after this long.
+#define BACKEND_TIMEOUT_MS 30000
+// Longest message / reply the ESP32 will handle (backend limit is 500).
+#define CHAT_MESSAGE_MAX_LEN 500
+#define CHAT_REPLY_MAX_LEN 1024
+
 #endif

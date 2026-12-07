@@ -8,3 +8,5 @@
 !.env.example
 *.log
 .DS_Store
+# Firmware secrets (Wi-Fi password, backend token)
+include/secrets.h
