@@ -93,6 +93,11 @@ Cyber Buddy
 │   ├── chat_emotions.cpp
 │   └── expression_controller.cpp
 │
+├── server/                  ← Python AI backend (FastAPI)
+│   ├── main.py
+│   ├── requirements.txt
+│   └── .env.example         ← copy to .env and add your API key
+│
 ├── platformio.ini
 ├── .gitignore
 └── README.md
@@ -145,6 +150,28 @@ Connect your ESP32 DevKit V1 to your computer using USB.
 **5. Build and upload**
 
 Use PlatformIO to build the project and upload the firmware to the ESP32.
+
+### Running the AI Backend
+
+The backend lives in `server/`. It needs Python 3 and an [OpenRouter](https://openrouter.ai) API key.
+
+```bash
+cd server
+python -m venv venv
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env         # macOS/Linux: cp .env.example .env
+```
+
+Put your key in `server/.env`, then start the server:
+
+```bash
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+Send a message to `POST /chat` with `{"message": "hi"}`. The server replies with `{"reply": "...", "emotion": "HAPPY"}`. The emotion names match `ChatEmotion` in `chat_emotions.h`.
+
+> **Never commit `.env`.** It is already listed in `.gitignore`. Keep the API key on the server only, never in the ESP32 firmware.
 
 ---
 
