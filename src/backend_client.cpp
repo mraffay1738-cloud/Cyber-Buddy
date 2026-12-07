@@ -2,6 +2,7 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
+#include <ESPmDNS.h>
 
 #include "backend_client.h"
 #include "chat_emotions.h"
@@ -31,6 +32,62 @@ static QueueHandle_t resultQueue = nullptr;
 static bool busy = false;            // only touched from loop()
 static unsigned long requestStartedAt = 0;
 
+// ---------------- finding the laptop (runs inside the network task) ----------------
+//
+// If BACKEND_HOSTNAME is set in secrets.h, the laptop is looked up by name
+// ("<name>.local", via mDNS), so a new IP from the hotspot doesn't need a
+// re-upload. If the lookup fails, BACKEND_URL is used as a fallback.
+
+#ifndef BACKEND_PORT
+#define BACKEND_PORT 8000
+#endif
+
+static bool mdnsStarted = false;
+static bool haveBackendIp = false;
+static IPAddress backendIp;
+
+#ifdef BACKEND_HOSTNAME
+static void resolveBackend()
+{
+  if (!mdnsStarted) {
+    mdnsStarted = MDNS.begin("cyber-buddy");
+    if (!mdnsStarted) Serial.println("[backend] Could not start mDNS");
+  }
+
+  // Ask up to 3 times: the first mDNS query on a fresh connection is often missed.
+  for (int attempt = 0; attempt < 3 && mdnsStarted; attempt++) {
+    IPAddress ip = MDNS.queryHost(BACKEND_HOSTNAME, 1500);
+    if (ip != IPAddress(0, 0, 0, 0)) {
+      backendIp = ip;
+      haveBackendIp = true;
+      Serial.printf("[backend] Found %s.local at %s\n", BACKEND_HOSTNAME, ip.toString().c_str());
+      return;
+    }
+  }
+
+  haveBackendIp = false;
+  Serial.printf("[backend] Could not find %s.local, using BACKEND_URL instead (%s)\n",
+                BACKEND_HOSTNAME, BACKEND_URL);
+}
+#endif
+
+static String backendUrl()
+{
+#ifdef BACKEND_HOSTNAME
+  if (!haveBackendIp) resolveBackend();
+  if (haveBackendIp) {
+    return String("http://") + backendIp.toString() + ":" + String(BACKEND_PORT) + "/chat";
+  }
+#endif
+  return String(BACKEND_URL);
+}
+
+// Called when a connection fails, so the next request looks the laptop up again.
+static void forgetBackendIp()
+{
+  haveBackendIp = false;
+}
+
 // ---------------- runs inside the network task ----------------
 
 static void doChatRequest(const ChatRequestItem &request, ChatResultItem &result)
@@ -49,8 +106,9 @@ static void doChatRequest(const ChatRequestItem &request, ChatResultItem &result
   http.setConnectTimeout(5000);
   http.setTimeout(BACKEND_TIMEOUT_MS);
 
-  if (!http.begin(BACKEND_URL)) {
-    strlcpy(result.error, "Bad BACKEND_URL in secrets.h", sizeof(result.error));
+  String url = backendUrl();
+  if (!http.begin(url)) {
+    strlcpy(result.error, "Bad backend URL, check secrets.h", sizeof(result.error));
     return;
   }
 
@@ -72,6 +130,7 @@ static void doChatRequest(const ChatRequestItem &request, ChatResultItem &result
     return;
   }
   if (status <= 0) {
+    forgetBackendIp();   // the laptop may have a new IP: look it up again next time
     snprintf(result.error, sizeof(result.error),
              "Could not reach backend (%s). Check the server is running with "
              "--host 0.0.0.0, the firewall, and BACKEND_URL in secrets.h.",
@@ -122,6 +181,14 @@ static void networkTask(void *)
 {
   static ChatRequestItem request;   // static: keeps these big buffers off the task stack
   static ChatResultItem result;
+
+#ifdef BACKEND_HOSTNAME
+  // Find the laptop once at startup, so the Serial Monitor shows it early.
+  for (int i = 0; i < 30 && WiFi.status() != WL_CONNECTED; i++) {
+    vTaskDelay(pdMS_TO_TICKS(500));
+  }
+  if (WiFi.status() == WL_CONNECTED) resolveBackend();
+#endif
 
   for (;;) {
     if (xQueueReceive(requestQueue, &request, portMAX_DELAY) == pdTRUE) {

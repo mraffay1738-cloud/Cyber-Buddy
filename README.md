@@ -80,7 +80,11 @@ Cyber Buddy
 │   ├── head.h
 │   ├── chat_emotions.h
 │   ├── expression_controller.h
-│   └── timing.h
+│   ├── timing.h
+│   ├── wifi_manager.h
+│   ├── backend_client.h
+│   ├── serial_chat.h
+│   └── secrets.example.h   ← copy to secrets.h (Wi-Fi + token, not committed)
 │
 ├── src/
 │   ├── main.cpp
@@ -91,11 +95,16 @@ Cyber Buddy
 │   ├── face.cpp
 │   ├── head.cpp
 │   ├── chat_emotions.cpp
-│   └── expression_controller.cpp
+│   ├── expression_controller.cpp
+│   ├── wifi_manager.cpp
+│   ├── backend_client.cpp
+│   └── serial_chat.cpp
 │
 ├── server/                  ← Python AI backend (FastAPI)
 │   ├── main.py
 │   ├── requirements.txt
+│   ├── start_server.bat     ← double-click to start the backend
+│   ├── start_server.ps1
 │   └── .env.example         ← copy to .env and add your API key
 │
 ├── platformio.ini
@@ -163,13 +172,27 @@ pip install -r requirements.txt
 copy .env.example .env         # macOS/Linux: cp .env.example .env
 ```
 
-Put your key in `server/.env`, then start the server:
+Put your OpenRouter key and a robot token in `server/.env` (see `.env.example`).
 
-```bash
-uvicorn main:app --host 0.0.0.0 --port 8000
-```
+**Start the server** (Windows): double-click `server\start_server.bat`, or run `.\start_server.ps1` in PowerShell. It checks `.env`, the venv and your network, shows your laptop's IP, and starts the server on port 8000. Use `.\start_server.ps1 -Reload` while editing `main.py`.
 
-Send a message to `POST /chat` with `{"message": "hi"}`. The server replies with `{"reply": "...", "emotion": "HAPPY"}`. The emotion names match `ChatEmotion` in `chat_emotions.h`.
+Manual start: `python -m uvicorn main:app --host 0.0.0.0 --port 8000`
+
+`POST /chat` needs the `X-Robot-Token` header and `{"message": "hi"}`. The server replies with `{"reply": "...", "emotion": "HAPPY"}`. The emotion names match `ChatEmotion` in `chat_emotions.h`.
+
+### Connecting the ESP32
+
+1. Copy `include/secrets.example.h` to `include/secrets.h` and fill in the Wi-Fi name and password, `BACKEND_HOSTNAME` (your computer name: `echo $env:COMPUTERNAME`), a fallback `BACKEND_URL`, and the same token as `ROBOT_TOKEN`.
+2. The laptop and ESP32 must be on the **same 2.4 GHz network** (a phone hotspot works well), and Windows must have that network set to **Private**.
+3. Allow port 8000 through the firewall once (PowerShell **as administrator**):
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "Cyber Buddy backend (TCP 8000, Private)" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -Profile Private
+   ```
+
+4. Upload the firmware, open the PlatformIO Serial Monitor, type a message and press Enter.
+
+The ESP32 finds the laptop by name (`<computer name>.local`, via mDNS), so a new IP from the hotspot does not need a re-upload.
 
 > **Never commit `.env`.** It is already listed in `.gitignore`. Keep the API key on the server only, never in the ESP32 firmware.
 

@@ -9,7 +9,13 @@
 #define WIFI_SSID "your-wifi-name"
 #define WIFI_PASSWORD "your-wifi-password"
 
-// Your laptop's local IP address (run ipconfig) and the backend port.
+// The laptop is found by its computer name on the network ("<name>.local"),
+// so a new IP from the hotspot doesn't need a re-upload.
+// Find the name with:  echo $env:COMPUTERNAME  (in PowerShell)
+#define BACKEND_HOSTNAME "YOUR-COMPUTER-NAME"
+#define BACKEND_PORT 8000
+
+// Fallback if the name lookup fails: your laptop's IP (run ipconfig).
 #define BACKEND_URL "http://192.168.x.x:8000/chat"
 
 // Must match ROBOT_TOKEN in server/.env.
