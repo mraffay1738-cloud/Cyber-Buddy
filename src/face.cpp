@@ -1,225 +1,3 @@
-
-// #include <Arduino.h>
-// #include "app_state.h"
-// #include "face.h"
-// #include "expression_controller.h"
-
-
-// void drawExpressionLabel() {
-//     display.setTextSize(1);
-//     display.setTextColor(WHITE);
-//     display.setCursor(0, 0);
-
-//     switch (expressionToDisplay) {
-//         case EXPR_IDLE: display.print("IDLE"); break;
-//         case EXPR_HAPPY: display.print("HAPPY"); break;
-//         case EXPR_SAD: display.print("SAD"); break;
-//         case EXPR_ANGRY: display.print("ANGRY"); break;
-//         case EXPR_SLEEPING: display.print("SLEEPING"); break;
-//         case EXPR_CURIOUS: display.print("CURIOUS"); break;
-//         case EXPR_SURPRISED: display.print("SURPRISED"); break;
-//         case EXPR_CONFUSED: display.print("CONFUSED"); break;
-//         case EXPR_EXCITED: display.print("EXCITED"); break;
-//         case EXPR_EMPATHETIC: display.print("EMPATHETIC"); break;
-//     }
-// }
-
-
-// void drawFloatingZs();
-// void drawEyes(int width, int height);
-// void idleFace();
-// void happyFace();
-// void sadFace();
-// void angryFace();
-// void sleepingFace();
-// void curiousFace();
-// void surprisedFace();
-// void confusedFace();
-// void excitedFace();
-// void empatheticFace();
-
-// void updateFace() {
-//     display.clearDisplay();
-
-//     if (expressionToDisplay == EXPR_IDLE) idleFace();
-//     else if (expressionToDisplay == EXPR_HAPPY) happyFace();
-//     else if (expressionToDisplay == EXPR_SAD) sadFace();
-//     else if (expressionToDisplay == EXPR_ANGRY) angryFace();
-//     else if (expressionToDisplay == EXPR_SLEEPING) sleepingFace();
-//     else if (expressionToDisplay == EXPR_CURIOUS) curiousFace();
-//     else if (expressionToDisplay == EXPR_SURPRISED) surprisedFace();
-//     else if (expressionToDisplay == EXPR_CONFUSED) confusedFace();
-//     else if (expressionToDisplay == EXPR_EXCITED) excitedFace();
-//     else if (expressionToDisplay == EXPR_EMPATHETIC) empatheticFace();
-
-//     drawExpressionLabel();
-
-//     display.display();
-// }
-
-// void drawEyes(int width, int height) {
-//     int drawY = eyeY + eyeOffsetY + (eyeHeight - height) / 2;
-//     display.fillRoundRect(leftEyeX + eyeOffsetX, drawY, width, height, eyeRadius, WHITE);
-//     display.fillRoundRect(rightEyeX + eyeOffsetX, drawY, width, height, eyeRadius, WHITE);
-// }
-
-// void idleFace() {
-//     drawEyes(eyeWidth, currentEyeHeight);
-// }
-
-// void happyFace() {
-//     drawEyes(eyeWidth, 20);
-// }
-
-// void sadFace() {
-//     int drawY = eyeY + eyeOffsetY + (eyeHeight - currentEyeHeight) / 2;
-
-//     display.fillRoundRect(leftEyeX + eyeOffsetX, drawY, eyeWidth, currentEyeHeight, eyeRadius, WHITE);
-//     display.fillRoundRect(rightEyeX + eyeOffsetX, drawY, eyeWidth, currentEyeHeight, eyeRadius, WHITE);
-
-//     display.fillTriangle(leftEyeX + eyeOffsetX, drawY,
-//         leftEyeX + eyeOffsetX + eyeWidth, drawY,
-//         leftEyeX + eyeOffsetX, drawY + 18, BLACK);
-
-//     display.fillTriangle(rightEyeX + eyeOffsetX, drawY,
-//         rightEyeX + eyeOffsetX + eyeWidth, drawY,
-//         rightEyeX + eyeOffsetX + eyeWidth, drawY + 18, BLACK);
-// }
-
-// void angryFace() {
-//     int drawY = eyeY + eyeOffsetY + (eyeHeight - currentEyeHeight) / 2;
-
-//     display.fillRoundRect(leftEyeX + eyeOffsetX, drawY, eyeWidth, currentEyeHeight, eyeRadius, WHITE);
-//     display.fillRoundRect(rightEyeX + eyeOffsetX, drawY, eyeWidth, currentEyeHeight, eyeRadius, WHITE);
-
-//     display.fillTriangle(leftEyeX + eyeOffsetX, drawY,
-//         leftEyeX + eyeOffsetX + eyeWidth, drawY,
-//         leftEyeX + eyeOffsetX + eyeWidth, drawY + 18, BLACK);
-
-//     display.fillTriangle(rightEyeX + eyeOffsetX, drawY,
-//         rightEyeX + eyeOffsetX + eyeWidth, drawY,
-//         rightEyeX + eyeOffsetX, drawY + 18, BLACK);
-// }
-
-// void sleepingFace() {
-//     drawEyes(eyeWidth, currentEyeHeight);
-//     drawFloatingZs();
-// }
-
-// // AI CHAT EXPRESSIONS
-
-// void curiousFace() {
-//     display.fillRoundRect(10, 14, 40, 30, 10, WHITE);
-//     display.fillRoundRect(80, 6, 40, 30, 10, WHITE);
-//     display.fillCircle(30, 28, 5, BLACK);
-//     display.fillCircle(100, 20, 5, BLACK);
-// }
-
-
-// void surprisedFace() {
-//     // Large surprised eyes
-//     display.fillRoundRect(13, 12, 36, 39, 18, WHITE);
-//     display.fillRoundRect(79, 12, 36, 39, 18, WHITE);
-
-//     // Pupils
-//     display.fillCircle(31, 30, 8, BLACK);
-//     display.fillCircle(97, 30, 8, BLACK);
-
-//     // Open mouth
-//     display.drawCircle(64, 55, 5, WHITE);
-// }
-
-// void confusedFace() {
-//     display.fillRoundRect(10, 15, 40, 28, 8, WHITE);
-//     display.fillRoundRect(80, 15, 40, 28, 8, WHITE);
-//     display.fillCircle(32, 29, 5, BLACK);
-//     display.fillCircle(92, 25, 5, BLACK);
-//     display.drawLine(10, 9, 45, 5, WHITE);
-// }
-
-// // Small 4-point twinkle
-// void sparkle(int x, int y, int r) {
-//   display.drawLine(x - r, y, x + r, y, WHITE);
-//   display.drawLine(x, y - r, x, y + r, WHITE);
-// }
-
-// void excitedFace() {
-//   // Big rounded eyes
-//   display.fillRoundRect(14, 6, 36, 32, 14, WHITE);
-//   display.fillRoundRect(78, 6, 36, 32, 14, WHITE);
-
-//   // Large pupils
-//   display.fillCircle(32, 23, 11, BLACK);
-//   display.fillCircle(96, 23, 11, BLACK);
-
-//   // Shiny highlights (big + small) make the eyes look alive
-//   display.fillCircle(28, 18, 4, WHITE);
-//   display.fillCircle(92, 18, 4, WHITE);
-//   display.fillCircle(36, 27, 2, WHITE);
-//   display.fillCircle(100, 27, 2, WHITE);
-
-//   // Open smile: white circle, then black rect hides the top half
-//   display.fillCircle(64, 44, 13, WHITE);
-//   display.fillRect(51, 31, 27, 13, BLACK);
-
-//   // Corner sparkles
-//   sparkle(5, 8, 3);
-//   sparkle(123, 8, 3);
-//   sparkle(8, 46, 2);
-//   sparkle(120, 46, 2);
-// }
-
-// void empatheticFace() {
-//     // Soft, half-closed eyes
-//     display.fillRoundRect(10, 21, 40, 23, 11, WHITE);
-//     display.fillRoundRect(80, 21, 40, 23, 11, WHITE);
-
-//     // Lowered pupils
-//     display.fillCircle(30, 35, 5, BLACK);
-//     display.fillCircle(100, 35, 5, BLACK);
-
-//     // Gentle eyebrows
-//     display.drawLine(12, 15, 30, 19, WHITE);
-//     display.drawLine(30, 19, 48, 15, WHITE);
-
-//     display.drawLine(82, 15, 100, 19, WHITE);
-//     display.drawLine(100, 19, 118, 15, WHITE);
-
-//     // Gentle smile
-//     display.drawLine(55, 52, 64, 48, WHITE);
-//     display.drawLine(64, 48, 73, 52, WHITE);
-// }
-
-// void drawFloatingZs() {
-//     for (int i = 0; i < 3; i++) {
-//         if (zList[i].active) {
-//             display.setTextSize(zList[i].size);
-//             display.setTextColor(WHITE);
-//             display.setCursor(zList[i].x, zList[i].y);
-//             display.print("Z");
-//         }
-//     }
-// }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include <Arduino.h>
 #include "app_state.h"
 #include "face.h"
@@ -394,9 +172,8 @@ void sadFace() {
 
 // ANGRY: sharp inner-down lids, trembling eyes, jagged mouth
 void angryFace() {
-    int shake = ((millis() / 50) % 2) ? 1 : -1;
     int drawY = eyeY + eyeOffsetY + (eyeHeight - currentEyeHeight) / 2;
-    int lx = leftEyeX + eyeOffsetX + shake, rx = rightEyeX + eyeOffsetX + shake;
+    int lx = leftEyeX + eyeOffsetX, rx = rightEyeX + eyeOffsetX;   // shake comes from eyeOffsetX
     int drop = currentEyeHeight * 60 / 100;
 
     display.fillRoundRect(lx, drawY, eyeWidth, currentEyeHeight, eyeRadius, WHITE);
@@ -417,13 +194,16 @@ void angryFace() {
 
 // SLEEPING: relaxed closed eyes, breathing mouth, floating Zs
 void sleepingFace() {
-    int cxL = faceCX(true), cxR = faceCX(false), cy = faceCY();
-    int hw = eyeWidth / 2 - 4;
+    if (currentSleepAnimation != SLEEP_CLOSED) {
+        drawEyes(eyeWidth, currentEyeHeight);            // eyes still closing
+    } else {
+        int cxL = faceCX(true), cxR = faceCX(false), cy = faceCY();
+        int hw = eyeWidth / 2 - 4;
+        drawCurve(cxL, cy, hw, 6, 3);
+        drawCurve(cxR, cy, hw, 6, 3);
+    }
 
-    drawCurve(cxL, cy, hw, 6, 3);
-    drawCurve(cxR, cy, hw, 6, 3);
-
-    int br = 2 + (int)(1.0f + sinf(millis() / 700.0f));  // 2..4 -> breathing
+    int br = 3 + (int)lroundf(sinf(millis() / 700.0f));  // 2..4 -> breathing
     display.drawCircle(64, mouthY() + 3, br, WHITE);
 
     drawFloatingZs();
@@ -459,7 +239,7 @@ void surprisedFace() {
     drawCurve(cxL, cy - 24, 13, -3, 2);                  // raised brows
     drawCurve(cxR, cy - 24, 13, -3, 2);
 
-    int mr = 5 + (int)sinf(millis() / 120.0f);           // mouth pops 4..6
+    int mr = 5 + (int)lroundf(sinf(millis() / 120.0f));  // mouth pops 4..6
     display.fillCircle(64, 55, mr, WHITE);
     display.fillCircle(64, 55, mr - 2, BLACK);
 }

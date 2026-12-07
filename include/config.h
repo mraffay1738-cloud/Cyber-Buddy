@@ -18,4 +18,23 @@
 #define SAD_TOUCH_PIN T4
 #define ANGRY_TOUCH_PIN T0
 
+// At boot each pad's untouched reading is averaged to get a baseline.
+// A pad counts as touched when its reading drops below
+// baseline * TOUCH_THRESHOLD_PERCENT / 100.
+// Don't touch the pads for the first moment after power-on.
+#define TOUCH_THRESHOLD_PERCENT 65
+#define TOUCH_CALIBRATION_SAMPLES 32
+// A pad must stay in its new state this long before it counts (debounce).
+#define TOUCH_DEBOUNCE_MS 30
+
+// Set to 1 to print raw touch readings and thresholds to Serial every 500 ms.
+#define DEBUG_TOUCH 0
+
+// Set to 1 to cycle through the chat emotions every 3 s (for testing faces).
+#define CHAT_DEMO 0
+
+// How long a chat emotion stays on screen before it fades back to neutral.
+// 0 = stay until resetChatEmotion() is called.
+#define CHAT_EMOTION_DURATION_MS 8000
+
 #endif

@@ -13,8 +13,9 @@ enum ChatEmotion {
     CHAT_EMPATHETIC
 };
 
-extern ChatEmotion currentChatEmotion;
-
+// Shows a chat emotion. Counts as interaction, so it wakes the robot and
+// restarts the sleep timer. Fades back to neutral after
+// CHAT_EMOTION_DURATION_MS (see config.h).
 void setChatEmotion(ChatEmotion emotion);
 void resetChatEmotion();
 ChatEmotion getChatEmotion();

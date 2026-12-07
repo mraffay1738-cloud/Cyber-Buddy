@@ -2,6 +2,56 @@
 #include "brain.h"
 #include "app_state.h"
 #include "animations.h"
+#include "chat_emotions.h"
+
+static void clearFloatingZs()
+{
+  for (int i = 0; i < 3; i++) {
+    zList[i].active = false;
+  }
+}
+
+void setMood(Mood mood)
+{
+  // ---- leave whatever we were doing ----
+  resetEyePosition();
+  currentEyeHeight = eyeHeight;
+  isBlinking = false;
+  lastBlinkTime = millis();
+  clearFloatingZs();
+
+  currentHappyAnimation = HAPPY_START;
+  currentSadAnimation = SAD_START;
+  currentAngryAnimation = ANGRY_START;
+  currentSleepAnimation = SLEEP_START;
+
+  // ---- enter the new mood ----
+  currentMood = mood;
+  moodStartTime = millis();
+
+  if (mood == SLEEPING) {
+    resetChatEmotion();
+    lastZSpawnTime = millis();
+  }
+}
+
+void registerInteraction()
+{
+  lastInteractionTime = millis();
+  if (currentMood == SLEEPING) {
+    setMood(IDLE);
+  }
+}
+
+static unsigned long moodDuration(Mood mood)
+{
+  switch (mood) {
+    case HAPPY: return happyMoodDuration;
+    case SAD:   return sadMoodDuration;
+    case ANGRY: return angryMoodDuration;
+    default:    return 0;   // IDLE and SLEEPING don't time out by themselves
+  }
+}
 
 void updateBrain()
 {
@@ -9,37 +59,13 @@ void updateBrain()
     randomLook();
   }
 
-  if (currentMood == HAPPY) {
-    if (millis() - lastHappyMood > happyMoodDuration) {
-      currentMood = IDLE;
-      currentHappyAnimation = HAPPY_START;
-      resetEyePosition();
-    }
+  unsigned long duration = moodDuration(currentMood);
+  if (duration > 0 && millis() - moodStartTime > duration) {
+    setMood(IDLE);
   }
 
-  if (currentMood == SAD) {
-    if (millis() - lastSadMood > sadMoodDuration) {
-      currentMood = IDLE;
-      currentSadAnimation = SAD_START;
-      resetEyePosition();
-    }
-  }
-
-  if (currentMood == ANGRY) {
-    if (millis() - lastAngryMood > angryMoodDuration) {
-      currentMood = IDLE;
-      currentAngryAnimation = ANGRY_START;
-      resetEyePosition();
-    }
-  }
-
-  if (currentMood != SLEEPING) {
-    if (millis() - lastInteractionTime > sleepTimeout) {
-      currentMood = SLEEPING;
-      currentEyeHeight = eyeHeight;
-      currentSleepAnimation = SLEEP_START;
-      resetEyePosition();
-    }
+  if (currentMood != SLEEPING && millis() - lastInteractionTime > sleepTimeout) {
+    setMood(SLEEPING);
   }
 }
 

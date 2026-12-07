@@ -10,6 +10,27 @@
 #include "expression_controller.h"
 #include "chat_emotions.h"
 
+#if CHAT_DEMO
+// Cycles through the chat emotions so every face can be checked on the screen.
+static void runChatDemo() {
+  static unsigned long timer = 0;
+  static int emotion = 0;
+
+  if (millis() - timer < 3000) return;
+  timer = millis();
+
+  switch (emotion) {
+    case 0: setChatEmotion(CHAT_CURIOUS); break;
+    case 1: setChatEmotion(CHAT_SURPRISED); break;
+    case 2: setChatEmotion(CHAT_CONFUSED); break;
+    case 3: setChatEmotion(CHAT_EXCITED); break;
+    case 4: setChatEmotion(CHAT_EMPATHETIC); break;
+    case 5: resetChatEmotion(); break;
+  }
+  emotion = (emotion + 1) % 6;
+}
+#endif
+
 void setup() {
   Serial.begin(115200);
 
@@ -20,37 +41,25 @@ void setup() {
 
   if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
     Serial.println("OLED NOT FOUND!");
-    while (true);
+    while (true) {
+      delay(1000);
+    }
   }
 
   display.clearDisplay();
-  delay(500);
+  display.display();
+
+  initSensors();   // pads must not be touched during this
 
   lastInteractionTime = millis();
-
-  for (int i = 0; i < 3; i++) {
-    zList[i].active = false;
-  }
+  setMood(IDLE);
 }
 
 void loop() {
-  static unsigned long timer = 0;
-static int emotion = 0;
+#if CHAT_DEMO
+  runChatDemo();
+#endif
 
-if (millis() - timer >= 3000) {
-    timer = millis();
-
-    switch (emotion) {
-        case 0: setChatEmotion(CHAT_CURIOUS); break;
-        case 1: setChatEmotion(CHAT_SURPRISED); break;
-        case 2: setChatEmotion(CHAT_CONFUSED); break;
-        case 3: setChatEmotion(CHAT_EXCITED); break;
-        case 4: setChatEmotion(CHAT_EMPATHETIC); break;
-        case 5: resetChatEmotion(); break;
-    }
-
-    emotion = (emotion + 1) % 6;
-}
   readSensors();
   updateBrain();
   updateExpression();

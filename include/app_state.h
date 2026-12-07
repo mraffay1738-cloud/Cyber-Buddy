@@ -100,6 +100,7 @@ extern int targetHeadAngle;
 extern const int headCenter;
 extern const int headLeft;
 extern const int headRight;
+extern const int headStepInterval;
 
 // ================= EYE VARIABLES =================
 
@@ -119,12 +120,18 @@ extern int eyeOffsetY;
 extern int targetEyeOffsetX;
 extern int targetEyeOffsetY;
 
+extern const int eyeStepInterval;
+
+// ================= MOOD TIMING =================
+
+// When the current touch mood (HAPPY / SAD / ANGRY) started.
+extern unsigned long moodStartTime;
+
 // ================= HAPPY ANIMATION =================
 
 extern unsigned long lastHappyAnimationTime;
 extern const int happyAnimationSpeed;
 
-extern unsigned long lastHappyMood;
 extern const int happyMoodDuration;
 
 // ================= SAD ANIMATION =================
@@ -133,16 +140,15 @@ extern unsigned long lastSadAnimationTime;
 extern const int sadAnimationSpeed;
 extern const int sadHoldTime;
 
-extern unsigned long lastSadMood;
 extern const int sadMoodDuration;
 
 // ================= ANGRY ANIMATION =================
 
 extern unsigned long lastAngryAnimationTime;
 extern const int angryShakeSpeed;
+extern const int angryShakeDuration;
 extern const int angryHoldTime;
 
-extern unsigned long lastAngryMood;
 extern const int angryMoodDuration;
 
 // ================= SLEEP ANIMATION =================
@@ -159,6 +165,7 @@ extern FloatingZ zList[3];
 
 extern unsigned long lastZSpawnTime;
 extern const int zSpawnInterval;
+extern const int zStepInterval;
 
 // ================= LOOK VARIABLES =================
 

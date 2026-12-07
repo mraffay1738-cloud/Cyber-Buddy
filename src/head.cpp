@@ -1,26 +1,22 @@
 #include <Arduino.h>
 #include "app_state.h"
 #include "head.h"
+#include "timing.h"
 
 void updateHead() {
   switch (currentEyeDirection) {
-    case LEFT:
-      targetHeadAngle = headCenter - 30;
-      break;
-
-    case RIGHT:
-      targetHeadAngle = headCenter + 30;
-      break;
-
-    default:
-      targetHeadAngle = headCenter;
-      break;
+    case LEFT:  targetHeadAngle = headLeft;   break;
+    case RIGHT: targetHeadAngle = headRight;  break;
+    default:    targetHeadAngle = headCenter; break;
   }
 
-  if (headAngle < targetHeadAngle)
-    headAngle++;
-  else if (headAngle > targetHeadAngle)
-    headAngle--;
+  static unsigned long lastHeadStep = 0;
+  int steps = stepsDue(lastHeadStep, headStepInterval);
+  if (steps == 0 || headAngle == targetHeadAngle) return;
+
+  for (int s = 0; s < steps && headAngle != targetHeadAngle; s++) {
+    headAngle += (headAngle < targetHeadAngle) ? 1 : -1;
+  }
 
   headServo.write(headAngle);
 }
