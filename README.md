@@ -79,7 +79,8 @@ Cyber Buddy
 │   ├── face.h
 │   ├── head.h
 │   ├── chat_emotions.h
-│   └── expression_controller.h
+│   ├── expression_controller.h
+│   └── timing.h
 │
 ├── src/
 │   ├── main.cpp
