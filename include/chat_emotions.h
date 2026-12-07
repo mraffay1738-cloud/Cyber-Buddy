@@ -25,4 +25,10 @@ ChatEmotion getChatEmotion();
 // Returns true if the name was recognised.
 bool applyChatEmotionName(const char *name);
 
+// "Thinking" is shown while waiting for the AI to reply. It is a flag, not a
+// ChatEmotion, so it can't time out in the middle of a slow request.
+// Turning it on counts as interaction (wakes the robot).
+void setChatThinking(bool thinking);
+bool isChatThinking();
+
 #endif

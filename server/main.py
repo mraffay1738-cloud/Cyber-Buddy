@@ -48,9 +48,13 @@ def get_ai_client():
             detail="OpenRouter API key is missing"
         )
 
+    # Free models sometimes hang. Give up on one attempt after 12 s and retry
+    # once, so the worst case (~25 s) stays under the ESP32's 30 s timeout.
     return OpenAI(
         api_key=key,
-        base_url="https://openrouter.ai/api/v1"
+        base_url="https://openrouter.ai/api/v1",
+        timeout=12.0,
+        max_retries=1
     )
 
 @app.get("/")

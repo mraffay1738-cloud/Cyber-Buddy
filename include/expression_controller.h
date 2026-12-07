@@ -11,7 +11,8 @@ enum ActiveExpression {
     EXPR_SURPRISED,
     EXPR_CONFUSED,
     EXPR_EXCITED,
-    EXPR_EMPATHETIC
+    EXPR_EMPATHETIC,
+    EXPR_THINKING      // waiting for the AI backend to reply
 };
 
 extern ActiveExpression expressionToDisplay;

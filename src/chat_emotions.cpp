@@ -5,6 +5,7 @@
 
 static ChatEmotion currentChatEmotion = CHAT_NEUTRAL;
 static unsigned long chatEmotionSetAt = 0;
+static bool chatThinking = false;
 
 void setChatEmotion(ChatEmotion emotion){
     registerInteraction();
@@ -24,6 +25,15 @@ ChatEmotion getChatEmotion(){
     }
 #endif
     return currentChatEmotion;
+}
+
+void setChatThinking(bool thinking){
+    if (thinking) registerInteraction();
+    chatThinking = thinking;
+}
+
+bool isChatThinking(){
+    return chatThinking;
 }
 
 bool applyChatEmotionName(const char *name){

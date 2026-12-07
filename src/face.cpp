@@ -74,6 +74,7 @@ void drawExpressionLabel() {
         case EXPR_CONFUSED: display.print("CONFUSED"); break;
         case EXPR_EXCITED: display.print("EXCITED"); break;
         case EXPR_EMPATHETIC: display.print("EMPATHETIC"); break;
+        case EXPR_THINKING: display.print("THINKING"); break;
     }
 #endif
 }
@@ -90,6 +91,7 @@ void surprisedFace();
 void confusedFace();
 void excitedFace();
 void empatheticFace();
+void thinkingFace();
 
 void updateFace() {
     display.clearDisplay();
@@ -104,6 +106,7 @@ void updateFace() {
     else if (expressionToDisplay == EXPR_CONFUSED) confusedFace();
     else if (expressionToDisplay == EXPR_EXCITED) excitedFace();
     else if (expressionToDisplay == EXPR_EMPATHETIC) empatheticFace();
+    else if (expressionToDisplay == EXPR_THINKING) thinkingFace();
 
     drawExpressionLabel();
 
@@ -306,6 +309,27 @@ void empatheticFace() {
 
     int hr = 2 + (sinf(millis() / 250.0f) > 0.4f ? 1 : 0);
     drawHeart(64, 20, hr);
+}
+
+// THINKING: pupils glance up and drift side to side, one raised brow,
+// and a "typing" mouth of three dots that light up one after another.
+void thinkingFace() {
+    int cxL = faceCX(true), cxR = faceCX(false), cy = faceCY() + 2;
+    unsigned long t = millis();
+    int px = (int)lroundf(4.0f * sinf(t / 700.0f));    // slow side-to-side drift
+
+    drawGlossyEye(cxL, cy, 36, 26, 10, px, -5, 6);
+    drawGlossyEye(cxR, cy, 36, 26, 10, px, -5, 6);
+
+    drawBrow(cxL - 12, cy - 18, cxL + 12, cy - 18);      // left brow flat
+    drawBrow(cxR - 12, cy - 18, cxR + 12, cy - 23);      // right brow raised
+
+    int active = (int)((t / 250) % 3);                    // which dot is "lit"
+    for (int i = 0; i < 3; i++) {
+        int x = 56 + i * 8;
+        if (i == active) display.fillCircle(x, 53, 2, WHITE);   // lifted, filled
+        else             display.drawCircle(x, 55, 2, WHITE);   // resting, outline
+    }
 }
 
 void drawFloatingZs() {

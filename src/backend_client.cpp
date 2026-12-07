@@ -23,7 +23,7 @@ struct ChatResultItem
   bool ok;
   char reply[CHAT_REPLY_MAX_LEN + 1];
   char emotion[16];
-  char error[128];
+  char error[192];
 };
 
 static QueueHandle_t requestQueue = nullptr;
@@ -64,9 +64,17 @@ static void doChatRequest(const ChatRequestItem &request, ChatResultItem &result
 
   int status = http.POST(payload);
 
+  if (status == HTTPC_ERROR_READ_TIMEOUT) {
+    // Connected fine, but no answer in time: the AI model was too slow.
+    strlcpy(result.error, "Backend took too long to answer (slow AI model). Try again.",
+            sizeof(result.error));
+    http.end();
+    return;
+  }
   if (status <= 0) {
     snprintf(result.error, sizeof(result.error),
-             "Could not reach backend (%s). Is the server running with --host 0.0.0.0?",
+             "Could not reach backend (%s). Check the server is running with "
+             "--host 0.0.0.0, the firewall, and BACKEND_URL in secrets.h.",
              http.errorToString(status).c_str());
     http.end();
     return;
@@ -77,6 +85,11 @@ static void doChatRequest(const ChatRequestItem &request, ChatResultItem &result
 
   if (status == 401) {
     strlcpy(result.error, "HTTP 401: BACKEND_TOKEN does not match ROBOT_TOKEN in server/.env",
+            sizeof(result.error));
+    return;
+  }
+  if (status == 502) {
+    strlcpy(result.error, "HTTP 502: the AI model failed or was too slow. Try again.",
             sizeof(result.error));
     return;
   }
@@ -150,6 +163,7 @@ bool sendChatMessage(const char *message)
 
   busy = true;
   requestStartedAt = millis();
+  setChatThinking(true);            // shows the thinking face until the reply
   Serial.println("[backend] Thinking...");
   return true;
 }
@@ -166,6 +180,7 @@ void updateBackendClient()
   if (xQueueReceive(resultQueue, &result, 0) != pdTRUE) return;
 
   busy = false;
+  setChatThinking(false);
   unsigned long took = millis() - requestStartedAt;
 
   if (!result.ok) {

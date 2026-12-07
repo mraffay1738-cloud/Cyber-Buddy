@@ -4,7 +4,7 @@
 
 ActiveExpression expressionToDisplay = EXPR_IDLE;
 
-// Priority: touch moods > sleeping > chat emotion > idle.
+// Priority: touch moods > sleeping > thinking (waiting for AI) > chat emotion > idle.
 void updateExpression(){
     switch (currentMood) {
         case HAPPY:    expressionToDisplay = EXPR_HAPPY;    return;
@@ -12,6 +12,11 @@ void updateExpression(){
         case ANGRY:    expressionToDisplay = EXPR_ANGRY;    return;
         case SLEEPING: expressionToDisplay = EXPR_SLEEPING; return;
         default: break;
+    }
+
+    if (isChatThinking()) {
+        expressionToDisplay = EXPR_THINKING;
+        return;
     }
 
     switch (getChatEmotion()) {
