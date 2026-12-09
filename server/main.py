@@ -2,6 +2,7 @@
 import os
 import json
 import secrets
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Header, Depends
 from pydantic import BaseModel, Field
 from openai import OpenAI
@@ -9,7 +10,22 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-app = FastAPI(title="Cyber Buddy Backend")
+
+@asynccontextmanager
+async def lifespan(app):
+    # Printed once the server is ready, so it's obvious in the terminal.
+    print("")
+    print("=" * 52)
+    print("  CYBER BUDDY SERVER IS RUNNING")
+    print("  Waiting for messages from the ESP32...")
+    print("  Keep this window open. Press Ctrl+C to stop.")
+    print("=" * 52)
+    print("", flush=True)
+    yield
+    print("Cyber Buddy server stopped.", flush=True)
+
+
+app = FastAPI(title="Cyber Buddy Backend", lifespan=lifespan)
 
 EMOTIONS = [
     "NEUTRAL", "HAPPY", "SAD", "ANGRY",
@@ -69,6 +85,7 @@ def health():
 def chat(request: ChatRequest):
 
     client = get_ai_client()
+    print(f"ESP32 says: {request.message}", flush=True)
 
     system_prompt = """
     You are the AI brain of Cyber Buddy, a friendly robot.
@@ -118,6 +135,8 @@ def chat(request: ChatRequest):
 
         if emotion not in EMOTIONS:
             emotion = "NEUTRAL"
+
+        print(f"Reply ({emotion}): {reply}", flush=True)
 
         return {
             "reply": reply,

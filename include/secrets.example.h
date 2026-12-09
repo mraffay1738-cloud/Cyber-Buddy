@@ -18,7 +18,17 @@
 // Fallback if the name lookup fails: your laptop's IP (run ipconfig).
 #define BACKEND_URL "http://192.168.x.x:8000/chat"
 
-// Must match ROBOT_TOKEN in server/.env.
+// Local mode: must match ROBOT_TOKEN in server/.env.
 #define BACKEND_TOKEN "your-robot-token-here"
+
+// ---------- Cloud mode (set CONNECTION_MODE to CONNECTION_CLOUD in config.h) ----------
+// The online server's address, without https:// or a slash, e.g. "cyber-buddy.onrender.com".
+// To test against the web server on your laptop: its IP, port 8000 and CLOUD_USE_TLS 0.
+#define CLOUD_HOST "your-app.onrender.com"
+#define CLOUD_PORT 443
+#define CLOUD_USE_TLS 1
+// Must match DEVICE_ID and DEVICE_TOKEN on the server.
+#define CLOUD_DEVICE_ID "cyber-buddy-01"
+#define CLOUD_DEVICE_TOKEN "same-value-as-DEVICE_TOKEN-on-the-server"
 
 #endif

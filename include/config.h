@@ -40,6 +40,32 @@
 // ================= NETWORK =================
 // Wi-Fi name/password, backend URL and token live in secrets.h (not committed).
 
+#define FIRMWARE_VERSION "2.0.0"
+
+// Where the AI lives:
+//   CONNECTION_LOCAL: the Python server in server/ on your laptop (HTTP, same Wi-Fi only).
+//   CONNECTION_CLOUD: the online Cyber Buddy web platform (secure WebSocket, works from
+//                     any Wi-Fi, and the website shows the robot live). Needs the CLOUD_*
+//                     values in secrets.h.
+#define CONNECTION_LOCAL 1
+#define CONNECTION_CLOUD 2
+#ifndef CONNECTION_MODE
+#define CONNECTION_MODE CONNECTION_CLOUD   // CONNECTION_LOCAL = old laptop server in server/
+#endif
+
+// ---- Cloud mode only ----
+// After a lost connection the robot waits CLOUD_RECONNECT_MIN_MS, then twice as long
+// after each failure, up to CLOUD_RECONNECT_MAX_MS. A sleeping free server is reached
+// this way without anyone opening the website.
+#define CLOUD_RECONNECT_MIN_MS 2000
+#define CLOUD_RECONNECT_MAX_MS 60000
+// WebSocket ping; after 2 missing answers the connection counts as dead and is rebuilt.
+#define CLOUD_PING_INTERVAL_MS 15000
+#define CLOUD_PONG_TIMEOUT_MS 8000
+// Free hosts (Render Free) sleep after 15 min without web requests. The robot pings
+// /api/health this often to keep the server awake. 0 = off (paid host or VPS).
+#define CLOUD_KEEP_AWAKE_MIN 10
+
 // How long setup() waits for Wi-Fi before starting anyway (it keeps retrying).
 // Phone hotspots can take ~10-15 s to accept a quickly restarted ESP32.
 #define WIFI_CONNECT_TIMEOUT_MS 25000

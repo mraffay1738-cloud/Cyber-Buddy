@@ -97,7 +97,8 @@ Cyber Buddy
 │   ├── chat_emotions.cpp
 │   ├── expression_controller.cpp
 │   ├── wifi_manager.cpp
-│   ├── backend_client.cpp
+│   ├── backend_client.cpp   ← LOCAL mode: HTTP to the laptop server
+│   ├── cloud_link.cpp       ← CLOUD mode: secure WebSocket to the web platform
 │   └── serial_chat.cpp
 │
 ├── server/                  ← Python AI backend (FastAPI)
@@ -195,6 +196,23 @@ Manual start: `python -m uvicorn main:app --host 0.0.0.0 --port 8000`
 The ESP32 finds the laptop by name (`<computer name>.local`, via mDNS), so a new IP from the hotspot does not need a re-upload.
 
 > **Never commit `.env`.** It is already listed in `.gitignore`. Keep the API key on the server only, never in the ESP32 firmware.
+
+### Cloud mode (the web platform)
+
+Cyber Buddy can also connect to the online **[Cyber Buddy Web Platform](https://github.com/mraffay1738-cloud/Cyber_Buddy_Web)**, a live dashboard with website chat. The robot then works on any Wi-Fi with internet, not only next to the laptop.
+
+| `CONNECTION_MODE` in `config.h` | Robot talks to | Code |
+|---|---|---|
+| `CONNECTION_LOCAL` (default) | the laptop server in `server/` | `backend_client.cpp` |
+| `CONNECTION_CLOUD` | the web platform, over a secure WebSocket | `cloud_link.cpp` |
+
+In cloud mode the robot:
+- dials out to the server,
+- sends a heartbeat every 10 s,
+- reconnects by itself with growing waits (2 s → 60 s),
+- keeps a free Render server awake.
+
+The setup steps are in the web platform's `docs/ESP32_SETUP.md`.
 
 ---
 

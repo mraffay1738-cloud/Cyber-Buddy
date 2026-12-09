@@ -2,6 +2,7 @@
 #include "app_state.h"
 #include "face.h"
 #include "expression_controller.h"
+#include "wifi_manager.h"
 
 // Set to 1 to print the expression name in the top-left corner (debug only).
 #define SHOW_EXPRESSION_LABEL 0
@@ -54,6 +55,40 @@ static void drawHeart(int cx, int cy, int r) {
 }
 
 /* =====================================================================
+ *  Wi-Fi status icon (top-left corner)
+ * ===================================================================== */
+
+// 11 x 8 Wi-Fi symbol, one row per entry. Bit 10 is the leftmost pixel.
+static const uint16_t WIFI_ICON[8] = {
+    0b00111111100,
+    0b01000000010,
+    0b10011111001,
+    0b00100000100,
+    0b00001110000,
+    0b00010001000,
+    0b00000000000,
+    0b00000100000,
+};
+
+// Connected: the Wi-Fi symbol. Not connected: the same symbol plus a small "x".
+// A black patch goes behind it so a moving eye or sparkle never hides it.
+static void drawWifiStatus() {
+    bool connected = isWifiConnected();
+    display.fillRect(0, 0, connected ? 12 : 18, 9, BLACK);
+
+    for (int row = 0; row < 8; row++) {
+        for (int col = 0; col < 11; col++) {
+            if (WIFI_ICON[row] & (1 << (10 - col))) display.drawPixel(col, row, WHITE);
+        }
+    }
+
+    if (!connected) {
+        display.drawLine(12, 3, 16, 7, WHITE);
+        display.drawLine(16, 3, 12, 7, WHITE);
+    }
+}
+
+/* =====================================================================
  *  Label (debug)
  * ===================================================================== */
 
@@ -61,7 +96,7 @@ void drawExpressionLabel() {
 #if SHOW_EXPRESSION_LABEL
     display.setTextSize(1);
     display.setTextColor(WHITE);
-    display.setCursor(0, 0);
+    display.setCursor(20, 0);   // right of the Wi-Fi icon
 
     switch (expressionToDisplay) {
         case EXPR_IDLE: display.print("IDLE"); break;
@@ -108,6 +143,7 @@ void updateFace() {
     else if (expressionToDisplay == EXPR_EMPATHETIC) empatheticFace();
     else if (expressionToDisplay == EXPR_THINKING) thinkingFace();
 
+    drawWifiStatus();
     drawExpressionLabel();
 
     display.display();

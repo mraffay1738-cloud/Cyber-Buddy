@@ -1,3 +1,7 @@
+#include "config.h"
+#if CONNECTION_MODE == CONNECTION_LOCAL
+// Local mode: HTTP to the laptop server. Cloud mode is in cloud_link.cpp.
+
 #include <Arduino.h>
 #include <WiFi.h>
 #include <HTTPClient.h>
@@ -272,3 +276,5 @@ void updateBackendClient()
     Serial.printf("[backend] Unknown emotion \"%s\", face unchanged\n", result.emotion);
   }
 }
+
+#endif  // CONNECTION_MODE == CONNECTION_LOCAL
