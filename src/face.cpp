@@ -679,7 +679,9 @@ void crazyFace() {
 /* ---------------- Kela Kha Gya mode: sulking, puffed cheeks, HMPH ----------------
  *
  * NARAZ (the AI hasn't forgiven you): glares away under lowered lids, puffed cheeks,
- * a pout and a throbbing anger vein; peeks back at you, then turns its nose up: HMPH.
+ * a pout and a throbbing anger vein; peeks back at you, then turns its whole face
+ * away: HMPH. Thinking: slit eyes and a thought bubble. After a reply: a teary
+ * guilt trip with HMPH!
  * MAAN_GAYA (you managed to manao it): shy glance, blush, small smile, one eyebrow
  * still raised ("lekin yaad rahega"), and the banana is finally peeled.
  */
@@ -730,18 +732,64 @@ static void drawSulkEye(int cx, int cy, int px, bool leftEye) {
     else         display.fillTriangle(cx - 19, cy - 10, cx + 19, cy - 10, cx - 19, cy + 1, BLACK);
 }
 
-// Eyes squeezed shut in protest: closed lids with lashes, cross brows above.
-static void drawShutEyes(int cxL, int cxR, int cy) {
-    for (int k = 0; k < 3; k++) {
-        display.drawLine(cxL - 13, cy + k, cxL + 13, cy + 4 + k, WHITE);
-        display.drawLine(cxR - 13, cy + 4 + k, cxR + 13, cy + k, WHITE);
+// Face turned away, nose in the air: both eyes squeezed to one side, the far one
+// smaller, lids half shut, and a puff of "hmph" air drifting off.
+static void drawTurnedAway(unsigned long phase) {
+    static const int ex[2] = {74, 106};
+    static const int ew[2] = {24, 16};
+    for (int k = 0; k < 2; k++) {
+        int cx = ex[k], w = ew[k];
+        display.fillRoundRect(cx - w / 2, 18, w, 18, 6, WHITE);
+        display.fillCircle(cx + w / 2 - 5, 30, 4, BLACK);            // looking even further away
+        display.fillRect(cx - w / 2 - 1, 17, w + 2, 7, BLACK);       // haughty, half-shut lids
     }
-    display.drawLine(cxL - 13, cy + 2, cxL - 17, cy + 6, WHITE);    // lashes
-    display.drawLine(cxL - 6, cy + 3, cxL - 8, cy + 8, WHITE);
-    display.drawLine(cxR + 13, cy + 2, cxR + 17, cy + 6, WHITE);
-    display.drawLine(cxR + 6, cy + 3, cxR + 8, cy + 8, WHITE);
-    drawBrow(cxL - 14, cy - 11, cxL + 12, cy - 7);                   // inner ends low
-    drawBrow(cxR - 12, cy - 7, cxR + 14, cy - 11);
+    drawBrow(62, 13, 86, 10);                                         // raised: nose in the air
+    drawBrow(98, 10, 114, 12);
+    display.drawCircle(70, 45, 7, WHITE);                             // puffed cheek
+    int x = 52 - (int)(phase / 40);                                    // the hmph puff drifts off
+    display.drawCircle(x, 40, 3, WHITE);
+    display.drawCircle(x - 6, 37, 2, WHITE);
+    display.drawCircle(x - 9, 43, 2, WHITE);
+}
+
+// Suspicious slit eyes: side-eye, then a quick glance at you.
+static void drawSlitEyes(int cxL, int cxR, int cy, unsigned long t) {
+    int px = (t % 2000) < 1400 ? 9 : -6;
+    for (int k = 0; k < 2; k++) {
+        int cx = k ? cxR : cxL;
+        display.fillRoundRect(cx - 18, cy - 1, 36, 9, 4, WHITE);
+        display.fillCircle(cx + px, cy + 3, 3, BLACK);
+    }
+    drawBrow(cxL - 16, cy - 8, cxL + 14, cy - 4);
+    drawBrow(cxR - 14, cy - 4, cxR + 16, cy - 8);
+}
+
+// Thought bubble with "..." lighting up: "sun rahi hoon, par ignore kar rahi hoon".
+static void drawThoughtBubble(unsigned long t) {
+    display.fillCircle(80, 15, 1, WHITE);
+    display.fillCircle(86, 11, 2, WHITE);
+    display.fillRoundRect(92, 0, 32, 14, 6, WHITE);
+    display.fillRoundRect(94, 2, 28, 10, 4, BLACK);
+    int active = (int)((t / 300) % 3);
+    for (int i = 0; i < 3; i++) {
+        if (i == active) display.fillCircle(100 + i * 8, 7, 1, WHITE);
+        else display.drawPixel(100 + i * 8, 7, WHITE);
+    }
+}
+
+// Guilt trip: big teary eyes, sad-angry brows, tears running down.
+static void drawTearyEyes(int cxL, int cxR, int cy, long react) {
+    for (int k = 0; k < 2; k++) {
+        int cx = k ? cxR : cxL;
+        drawGlossyEye(cx, cy + 1, 34, 28, 12, 0, 2, 9);
+        display.fillCircle(cx + 4, cy + 6, 2, WHITE);                 // watery second shine
+        int tx = k ? cx + 14 : cx - 14;
+        int ty = cy + 14 + (int)((react / 60) % 10);
+        display.fillCircle(tx, ty, 2, WHITE);
+        display.fillTriangle(tx - 2, ty, tx + 2, ty, tx, ty - 5, WHITE);
+    }
+    drawBrow(cxL - 14, cy - 17, cxL + 10, cy - 22);                   // inner ends up: hurt
+    drawBrow(cxR - 10, cy - 22, cxR + 12, cy - 17);
 }
 
 // Pursed, pushed-out lips.
@@ -758,7 +806,7 @@ void kelaFace() {
     int cxL = faceCX(true), cxR = faceCX(false);
     const int cy = 27;
 
-    drawBanana(118, 54, forgiven);
+    drawBanana(120, 56, forgiven);
 
     if (forgiven) {
         if (react >= 0) {
@@ -793,35 +841,21 @@ void kelaFace() {
     }
 
     if (react >= 0) {
-        // HMPH! Eyes shut, cheeks puffed right out, the vein throbbing hard.
-        drawShutEyes(cxL, cxR, cy);
-        display.drawCircle(cxL - 6, 45, 8, WHITE);
-        display.drawCircle(cxR + 6, 45, 8, WHITE);
-        drawPout(70);
+        // HMPH! "Dekha? Tumne mujhe rula diya": teary eyes, trembling pout, throbbing vein.
+        drawTearyEyes(cxL, cxR, cy, react);
+        drawPout(64 + ((t / 80) % 2 ? 1 : -1));
         drawVein(121, 7, 5 + (int)((t / 150) % 2) * 2);
         drawHmph(49, 1, true);
         return;
     }
 
     if (isChatThinking()) {
-        // Pretending not to listen, but one eye keeps peeking.
-        bool peek = (t % 1500) >= 900;
-        if (peek) {
-            display.fillRoundRect(cxL - 10, cy, 20, 9, 3, WHITE);
-            display.fillCircle(cxL - 2, cy + 5, 3, BLACK);
-            for (int k = 0; k < 3; k++) display.drawLine(cxR - 14, cy + 4 + k, cxR + 14, cy + k, WHITE);
-        } else {
-            drawShutEyes(cxL, cxR, cy);
-        }
+        // Listening while pretending not to: slit eyes, a thought bubble.
+        drawSlitEyes(cxL, cxR, cy, t);
         display.drawCircle(cxL - 6, 45, 5, WHITE);
         display.drawCircle(cxR + 6, 45, 5, WHITE);
         drawPout(70);
-        drawVein(121, 7, 4);
-        int active = (int)((t / 300) % 3);
-        for (int i = 0; i < 3; i++) {
-            if (i == active) display.fillCircle(54 + i * 8, 60, 1, WHITE);
-            else display.drawPixel(54 + i * 8, 60, WHITE);
-        }
+        drawThoughtBubble(t);
         return;
     }
 
@@ -838,12 +872,10 @@ void kelaFace() {
         display.drawCircle(cxR + 6, 45, 5 + puff, WHITE);
         drawPout(70);
     } else {
-        // Nose up: HMPH.
-        drawShutEyes(cxL, cxR, cy - 3);
-        display.drawCircle(cxL - 6, 43, 7, WHITE);
-        display.drawCircle(cxR + 6, 43, 7, WHITE);
-        drawPout(70);
-        drawHmph(52, 1, false);
+        // Turns its whole face away: HMPH.
+        drawTurnedAway(c - KELA_HMPH_AT);
+        drawPout(92);
+        drawHmph(16, 2, false);
     }
     drawVein(121, 7, 4 + puff);
 }
