@@ -53,6 +53,27 @@ static int personalityHeadTarget() {
       return headCenter - 22;
     }
 
+    case PERS_AMMI: {
+      // "Nahin nahin": a slow head shake every few seconds while she lectures.
+      if (react >= 0 && react < 1500) return headCenter + ((react / 300) % 2 ? 10 : -10);
+      unsigned long c = t % 5000;
+      if (c < 1600) return headCenter + ((c / 400) % 2 ? 8 : -8);
+      return headCenter;
+    }
+
+    case PERS_SHAYAR:
+      // Slow, dreamy sway, a little livelier after a couplet.
+      if (react >= 0 && react < 2000) return headCenter + (int)lroundf(6.0f * sinf(react / 300.0f));
+      return headCenter + (int)lroundf(8.0f * sinf(t / 2000.0f));
+
+    case PERS_USTAD:
+      if (react >= 0 && react < 1600) {
+        if (personalityMoodIs("CORRECT")) return headCenter + ((react / 250) % 2 ? 6 : -6);   // happy wiggle
+        if (personalityMoodIs("WRONG"))   return headCenter + ((react / 450) % 2 ? 10 : -10); // slow "no"
+        return headCenter + ((react / 500) % 2 ? 4 : -4);
+      }
+      return headCenter + 4;   // attentive, slightly turned to you
+
     default:
       return headCenter;
   }

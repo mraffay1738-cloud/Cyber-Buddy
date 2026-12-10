@@ -10,7 +10,23 @@ static Personality current = PERS_NORMAL;
 static unsigned long switchedAt = 0;
 static unsigned long reactStartedAt = 0;
 static bool reacting = false;
-static bool forgiven = false;        // KELA: the AI said MAAN_GAYA
+
+// Moods the AI can pick (string literals, so the network task can compare pointers).
+static const char *const MOOD_NAMES[] = {"", "NARAZ", "MAAN_GAYA", "TEACHING", "CORRECT", "WRONG"};
+static const uint8_t MOOD_COUNT = sizeof(MOOD_NAMES) / sizeof(MOOD_NAMES[0]);
+static uint8_t mood = 0;             // index into MOOD_NAMES
+
+static uint8_t defaultMood(Personality p) {
+    if (p == PERS_KELA) return 1;    // NARAZ: Kela Kha Gya always starts out naraz
+    if (p == PERS_USTAD) return 3;   // TEACHING
+    return 0;
+}
+
+static bool moodAllowed(Personality p, uint8_t m) {
+    if (p == PERS_KELA) return m == 1 || m == 2;
+    if (p == PERS_USTAD) return m >= 3 && m <= 5;
+    return m == 0;
+}
 
 static Preferences prefs;
 
@@ -19,9 +35,10 @@ void initPersonality() {
     // Only the online server can switch modes, so only cloud mode restores one.
     prefs.begin("buddy", true);
     uint8_t saved = prefs.getUChar("persona", PERS_NORMAL);
-    forgiven = prefs.getBool("forgiven", false);   // a restart doesn't undo a manao
+    uint8_t savedMood = prefs.getUChar("pmood", 0);   // a restart doesn't undo a manao
     prefs.end();
-    if (saved <= PERS_KELA) current = (Personality)saved;
+    if (saved <= PERS_USTAD) current = (Personality)saved;
+    mood = moodAllowed(current, savedMood) ? savedMood : defaultMood(current);
 #endif
     switchedAt = millis();
     if (current != PERS_NORMAL) {
@@ -34,11 +51,11 @@ void setPersonality(Personality personality) {
     current = personality;
     switchedAt = millis();
     reacting = false;
-    forgiven = false;                // Kela Kha Gya always starts out naraz
+    mood = defaultMood(personality);
 
     prefs.begin("buddy", false);
     prefs.putUChar("persona", (uint8_t)personality);
-    prefs.putBool("forgiven", false);
+    prefs.putUChar("pmood", mood);
     prefs.end();
 
     // Leave any touch mood, sleep or AI emotion behind.
@@ -65,13 +82,17 @@ const char *personalityName(Personality personality) {
         case PERS_ROAST: return "ROAST";
         case PERS_CRAZY: return "CRAZY";
         case PERS_KELA:  return "KELA";
+        case PERS_AMMI:  return "AMMI";
+        case PERS_SHAYAR: return "SHAYAR";
+        case PERS_USTAD: return "USTAD";
         default:         return "NORMAL";
     }
 }
 
 bool applyPersonalityName(const char *name) {
     if (name == nullptr) return false;
-    static const Personality all[] = { PERS_NORMAL, PERS_GF, PERS_ROAST, PERS_CRAZY, PERS_KELA };
+    static const Personality all[] = { PERS_NORMAL, PERS_GF, PERS_ROAST, PERS_CRAZY, PERS_KELA,
+                                       PERS_AMMI, PERS_SHAYAR, PERS_USTAD };
     for (Personality p : all) {
         if (strcasecmp(name, personalityName(p)) == 0) {
             setPersonality(p);
@@ -101,23 +122,28 @@ unsigned long personalitySwitchAge() {
     return millis() - switchedAt;
 }
 
-void applyPersonalityMood(const char *mood) {
-    if (current != PERS_KELA || mood == nullptr || *mood == '\0') return;
-    bool now = strcasecmp(mood, "MAAN_GAYA") == 0;
-    if (now != forgiven) {
-        Serial.println(now ? "[personality] Maan gaya! (forgiven)" : "[personality] Naraz again");
+void applyPersonalityMood(const char *name) {
+    if (name == nullptr || *name == '\0') return;
+    for (uint8_t m = 1; m < MOOD_COUNT; m++) {
+        if (strcasecmp(name, MOOD_NAMES[m]) != 0) continue;
+        if (!moodAllowed(current, m) || m == mood) return;
+        mood = m;
+        Serial.printf("[personality] Mood: %s\n", MOOD_NAMES[m]);
         prefs.begin("buddy", false);       // only written when it changes
-        prefs.putBool("forgiven", now);
+        prefs.putUChar("pmood", m);
         prefs.end();
+        return;
     }
-    forgiven = now;
 }
 
 bool isPersonalityForgiven() {
-    return current == PERS_KELA && forgiven;
+    return current == PERS_KELA && mood == 2;
+}
+
+bool personalityMoodIs(const char *name) {
+    return name != nullptr && strcasecmp(name, MOOD_NAMES[mood]) == 0 && mood != 0;
 }
 
 const char *personalityMoodName() {
-    if (current != PERS_KELA) return "";
-    return forgiven ? "MAAN_GAYA" : "NARAZ";
+    return MOOD_NAMES[mood];
 }

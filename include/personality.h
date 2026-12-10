@@ -12,6 +12,15 @@
 //   PERS_KELA    Kela Kha Gya mode: the friend who gets naraz over nothing. Sulks with
 //                its head turned away until you manao it; the AI decides when it forgives
 //                (mood NARAZ / MAAN_GAYA), and the face follows.
+//   PERS_AMMI    Ammi mode: lectures over her reading glasses inside a dupatta; OYE! and
+//                the chappal comes flying after every reply.
+//   PERS_SHAYAR  Shayar mode: dreamy poet under a moon and stars; a quill writes while it
+//                thinks, WAH WAH after every couplet.
+//   PERS_USTAD   Ustad mode: teacher with square glasses and a graduation cap; the AI's
+//                mood TEACHING / CORRECT / WRONG picks the reaction (tick or cross).
+//
+// Which modes are hidden behind a password is decided only on the server and website;
+// the robot plays whatever mode it is sent.
 //
 // In every mode except NORMAL the touch pads, sleep and the emotion faces are off:
 // the mode's own face is always shown. Names match backend/app/personalities.py.
@@ -21,7 +30,10 @@ enum Personality {
     PERS_GF,
     PERS_ROAST,
     PERS_CRAZY,
-    PERS_KELA          // new modes go at the end: the number is saved in flash
+    PERS_KELA,
+    PERS_AMMI,
+    PERS_SHAYAR,
+    PERS_USTAD         // new modes go at the end: the number is saved in flash
 };
 
 // How long the face "reacts" after an AI reply arrives (wink, sunglasses, laughing).
@@ -53,10 +65,13 @@ long personalityReactAge();
 // Milliseconds since the mode last changed (drives the transition).
 unsigned long personalitySwitchAge();
 
-// The mode's mood from the AI's last reply. Only KELA uses one: "NARAZ" (sulking,
-// the default whenever the mode is switched on) or "MAAN_GAYA" (forgiven).
+// The mode's mood from the AI's last reply (saved in flash, so a restart keeps it):
+//   KELA:  "NARAZ" (sulking, the default) or "MAAN_GAYA" (forgiven)
+//   USTAD: "TEACHING" (the default), "CORRECT" or "WRONG" (your quiz answer)
+// Other modes have no mood. Unknown or foreign mood names are ignored.
 void applyPersonalityMood(const char *mood);
-bool isPersonalityForgiven();            // KELA: MAAN_GAYA
-const char *personalityMoodName();       // "NARAZ" / "MAAN_GAYA", "" for other modes
+bool isPersonalityForgiven();            // KELA and MAAN_GAYA
+bool personalityMoodIs(const char *mood);
+const char *personalityMoodName();       // "" for modes without moods
 
 #endif

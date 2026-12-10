@@ -24,10 +24,13 @@ The goal is to create a robot that can interact with humans through touch, expre
 - **Modular Software Architecture:** Code is divided into separate header and source files for easier development and maintenance.
 - **Separate Chat Emotion System:** A dedicated emotion controller separates AI-generated emotions from physical touch interactions.
 - **Personality Modes:** Switch the robot into a different character from the website. Each has its own AI voice, its own animated face (idle, thinking and a reaction after every reply) and its own head movement:
-  - **Mehbooba Mode ❤️:** heart eyes that beat, blushing cheeks, floating hearts; winks and blows a kiss.
+  - **Mehbooba Mode ❤️** (hidden): heart eyes that beat, blushing cheeks, floating hearts; winks and blows a kiss.
   - **Roast Mode:** unimpressed side-eye, smirk, flames; drops deal-with-it sunglasses after every burn.
   - **Crazy Mode:** spinning spiral eyes, toothy grin, screen glitches; laughs "HA HA" with a shaking head.
-  - **Kela Kha Gya Mode 🍌:** the desi friend who gets naraz over nothing (Roman Urdu + English). Glares away with puffed cheeks, a pout and an anger vein, turns its head away and goes "HMPH". You have to manao it: the AI decides when it forgives you, and then the face turns shy and smiling, with a peeled banana.
+  - **Shayar Mode 🌙:** answers with a two-line sher under a moon and twinkling stars; a quill writes while it thinks, "WAH WAH!" after every couplet.
+  - **Ustad Mode 📚:** a teacher with square glasses and a graduation cap who explains topics and quizzes you; a tick with sparkles when you're right, a raised eyebrow and a cross when you're wrong.
+  - **Ammi Mode 👩‍🍳** (hidden): lectures over half-moon reading glasses inside a dupatta; "OYE!" and a flying chappal after every reply.
+  - **Kela Kha Gya Mode 🍌** (hidden): the desi friend who gets naraz over nothing (Roman Urdu + English). Glares away with puffed cheeks, a pout and an anger vein, turns its head away and goes "HMPH". You have to manao it: the AI decides when it forgives you, and then the face turns shy and smiling, with a peeled banana.
   
   While a mode is on, the touch pads, sleep and emotion faces are switched off. The mode is saved in flash, so it survives a reboot.
 

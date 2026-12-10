@@ -137,6 +137,9 @@ static const char *expressionName(ActiveExpression e) {
     case EXPR_ROAST: return "ROAST";
     case EXPR_CRAZY: return "CRAZY";
     case EXPR_KELA: return "KELA";
+    case EXPR_AMMI: return "AMMI";
+    case EXPR_SHAYAR: return "SHAYAR";
+    case EXPR_USTAD: return "USTAD";
     default: return "IDLE";
   }
 }

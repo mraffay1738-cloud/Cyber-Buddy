@@ -16,7 +16,10 @@ enum ActiveExpression {
     EXPR_GF,           // personality modes (personality.h)
     EXPR_ROAST,
     EXPR_CRAZY,
-    EXPR_KELA
+    EXPR_KELA,
+    EXPR_AMMI,
+    EXPR_SHAYAR,
+    EXPR_USTAD
 };
 
 extern ActiveExpression expressionToDisplay;

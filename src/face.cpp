@@ -116,6 +116,9 @@ void drawExpressionLabel() {
         case EXPR_ROAST: display.print("ROAST"); break;
         case EXPR_CRAZY: display.print("CRAZY"); break;
         case EXPR_KELA: display.print("KELA"); break;
+        case EXPR_AMMI: display.print("AMMI"); break;
+        case EXPR_SHAYAR: display.print("SHAYAR"); break;
+        case EXPR_USTAD: display.print("USTAD"); break;
     }
 #endif
 }
@@ -137,6 +140,9 @@ void gfFace();
 void roastFace();
 void crazyFace();
 void kelaFace();
+void ammiFace();
+void shayarFace();
+void ustadFace();
 static void drawIrisWipe(unsigned long age);
 
 void updateFace() {
@@ -157,6 +163,9 @@ void updateFace() {
     else if (expressionToDisplay == EXPR_ROAST) roastFace();
     else if (expressionToDisplay == EXPR_CRAZY) crazyFace();
     else if (expressionToDisplay == EXPR_KELA) kelaFace();
+    else if (expressionToDisplay == EXPR_AMMI) ammiFace();
+    else if (expressionToDisplay == EXPR_SHAYAR) shayarFace();
+    else if (expressionToDisplay == EXPR_USTAD) ustadFace();
 
     // A new personality opens like an iris (also back to normal, and at boot).
     unsigned long switchAge = personalitySwitchAge();
@@ -414,6 +423,10 @@ static const uint8_t GLYPH_Q[5]    = {0x02, 0x01, 0x59, 0x09, 0x06};   // ?
 static const uint8_t GLYPH_EXCL[5] = {0x00, 0x00, 0x5F, 0x00, 0x00};   // !
 static const uint8_t GLYPH_M[5]    = {0x7F, 0x02, 0x0C, 0x02, 0x7F};
 static const uint8_t GLYPH_P[5]    = {0x7F, 0x09, 0x09, 0x09, 0x06};
+static const uint8_t GLYPH_O[5]    = {0x3E, 0x41, 0x41, 0x41, 0x3E};
+static const uint8_t GLYPH_Y[5]    = {0x07, 0x08, 0x70, 0x08, 0x07};
+static const uint8_t GLYPH_E[5]    = {0x7F, 0x49, 0x49, 0x49, 0x41};
+static const uint8_t GLYPH_W[5]    = {0x3F, 0x40, 0x38, 0x40, 0x3F};
 
 static void drawGlyph(int x, int y, const uint8_t cols[5]) {
     for (int c = 0; c < 5; c++)
@@ -878,4 +891,269 @@ void kelaFace() {
         drawHmph(16, 2, false);
     }
     drawVein(121, 7, 4 + puff);
+}
+
+
+/* ---------------- Ammi mode: dupatta, reading glasses, the chappal ----------------
+ * Idle: a stern look over her reading glasses, lecturing non-stop. Thinking: reading
+ * your message through the glasses. After a reply: OYE! and a chappal flies across.
+ */
+
+static const int AMMI_EYE_L = 38, AMMI_EYE_R = 90;
+
+static void drawDupatta() {
+    drawCurve(64, 12, 62, -11, 2);                       // over the head
+    display.fillRect(2, 12, 2, 52, WHITE);               // falling down both sides
+    display.fillRect(124, 12, 2, 52, WHITE);
+}
+
+// Half-moon reading glasses low on the nose: she looks at you over the top.
+static void drawReadingGlasses(int y) {
+    for (int k = 0; k < 2; k++) {
+        int cx = k ? AMMI_EYE_R : AMMI_EYE_L;
+        display.fillRect(cx - 13, y, 26, 2, WHITE);
+        drawCurve(cx, y + 1, 13, 8, 2);
+    }
+    display.drawLine(AMMI_EYE_L + 13, y + 1, AMMI_EYE_R - 13, y + 1, WHITE);
+}
+
+static void drawChappal(int x, int y) {
+    display.fillRoundRect(x - 2, y - 8, 26, 15, 5, BLACK);    // clear space so it reads
+    display.fillRoundRect(x, y - 2, 22, 8, 4, WHITE);          // sole
+    drawCurve(x + 11, y - 1, 6, -6, 2);                        // strap
+}
+
+void ammiFace() {
+    unsigned long t = millis();
+    long react = personalityReactAge();
+    drawDupatta();
+
+    if (react >= 0) {
+        // OYE! Wide angry eyes, shouting, and the chappal flies across the screen.
+        for (int k = 0; k < 2; k++) {
+            int cx = k ? AMMI_EYE_R : AMMI_EYE_L;
+            display.fillRoundRect(cx - 12, 22, 24, 16, 6, WHITE);
+            display.fillCircle(cx, 30, 4, BLACK);
+        }
+        drawBrow(AMMI_EYE_L - 13, 14, AMMI_EYE_L + 11, 19);
+        drawBrow(AMMI_EYE_R - 11, 19, AMMI_EYE_R + 13, 14);
+        display.fillCircle(64, 52, 7, WHITE);
+        display.fillCircle(64, 52, 4, BLACK);
+        drawGlyph(53, 5, GLYPH_O); drawGlyph(59, 5, GLYPH_Y);
+        drawGlyph(65, 5, GLYPH_E); drawGlyph(71, 5, GLYPH_EXCL);
+        if (react < 1000) {
+            float p = react / 1000.0f;
+            drawChappal(128 - (int)(react * 150 / 1000), 34 - (int)(20.0f * sinf(p * 3.1416f)));
+        }
+        return;
+    }
+
+    bool thinking = isChatThinking();
+    // Thinking: reading your message (looking down through the glasses).
+    // Idle: looking at you over the glasses.
+    int py = thinking ? 4 : -3;
+    for (int k = 0; k < 2; k++) {
+        int cx = k ? AMMI_EYE_R : AMMI_EYE_L;
+        display.fillRoundRect(cx - 12, 20, 24, 15, 6, WHITE);
+        display.fillCircle(cx, 27 + py, 4, BLACK);
+    }
+    drawBrow(AMMI_EYE_L - 13, 14, AMMI_EYE_L + 11, 16);
+    drawBrow(AMMI_EYE_R - 11, 16, AMMI_EYE_R + 13, 14);
+    drawReadingGlasses(36);
+
+    if (thinking) {
+        display.fillRect(58, 55, 12, 2, WHITE);                 // "hmm"
+        int active = (int)((t / 300) % 3);
+        for (int i = 0; i < 3; i++) {
+            if (i == active) display.fillCircle(56 + i * 8, 16, 1, WHITE);
+            else display.drawPixel(56 + i * 8, 16, WHITE);
+        }
+    } else if ((t / 150) % 2) {
+        display.fillRoundRect(58, 52, 12, 8, 3, WHITE);          // lecturing non-stop
+        display.fillRoundRect(60, 54, 8, 4, 2, BLACK);
+    } else {
+        display.fillRect(57, 55, 14, 2, WHITE);
+    }
+}
+
+/* ---------------- Shayar mode: moon, stars, quill, WAH WAH ---------------- */
+
+static void drawMoonAndStars(unsigned long t) {
+    display.fillCircle(110, 12, 8, WHITE);
+    display.fillCircle(114, 9, 8, BLACK);                     // crescent
+    static const int sx[4] = {22, 46, 76, 92};
+    static const int sy[4] = {12, 4, 8, 20};
+    for (int i = 0; i < 4; i++) {
+        int r = 1 + (int)(((t / 400) + i) % 2);
+        drawSparkle(sx[i], sy[i], r);
+    }
+}
+
+// Half-closed, dreamy eyes gazing upwards, with lashes.
+static void drawDreamyEye(int cx, int cy) {
+    display.fillRoundRect(cx - 17, cy - 6, 34, 18, 8, WHITE);
+    display.fillCircle(cx - 5, cy + 3, 5, BLACK);
+    display.fillRect(cx - 18, cy - 7, 36, 7, BLACK);           // heavy, dreamy lids
+    display.drawLine(cx - 17, cy, cx - 21, cy - 3, WHITE);     // lashes
+    display.drawLine(cx + 17, cy, cx + 21, cy - 3, WHITE);
+}
+
+void shayarFace() {
+    unsigned long t = millis();
+    long react = personalityReactAge();
+    int cxL = faceCX(true), cxR = faceCX(false);
+    const int cy = 30;
+
+    if (react >= 0) {
+        // WAH WAH! Eyes closed in bliss, big smile, sparkles.
+        drawCurve(cxL, cy + 2, 13, -5, 3);
+        drawCurve(cxR, cy + 2, 13, -5, 3);
+        drawCurve(64, 48, 10, 5, 3);
+        int x = 40;
+        const uint8_t *word[3] = {GLYPH_W, GLYPH_A, GLYPH_H};
+        for (int w = 0; w < 2; w++) {
+            for (int i = 0; i < 3; i++) drawGlyph(x + i * 6, 2, word[i]);
+            x += 24;
+        }
+        drawGlyph(x - 6, 2, GLYPH_EXCL);
+        int sr = 2 + (int)((t / 150) % 2);
+        drawSparkle(8, 40, sr);
+        drawSparkle(120, 40, sr);
+        drawSparkle(16, 56, 4 - sr);
+        drawSparkle(112, 56, 4 - sr);
+        return;
+    }
+
+    drawMoonAndStars(t);
+
+    if (isChatThinking()) {
+        // Lost in thought, eyes closed, while a quill writes the couplet.
+        drawCurve(cxL, cy + 2, 13, -5, 3);
+        drawCurve(cxR, cy + 2, 13, -5, 3);
+        int len = (int)((t / 40) % 50);
+        for (int dx = 0; dx < len; dx++) {
+            int y = 58 + (int)(2.0f * sinf(dx * 0.7f));
+            display.drawPixel(38 + dx, y, WHITE);
+        }
+        int qx = 38 + len;
+        display.drawLine(qx, 58, qx + 9, 44, WHITE);           // quill
+        display.drawLine(qx + 1, 58, qx + 10, 44, WHITE);
+        display.fillTriangle(qx + 6, 47, qx + 14, 38, qx + 11, 49, WHITE);
+        return;
+    }
+
+    drawDreamyEye(cxL, cy);
+    drawDreamyEye(cxR, cy);
+    drawCurve(64, 50, 8, 3, 2);
+}
+
+/* ---------------- Ustad mode: graduation cap, square glasses, tick / cross ---------------- */
+
+static const int USTAD_EYE_L = 36, USTAD_EYE_R = 92, USTAD_EYE_Y = 34;
+
+static void drawGradCap() {
+    display.fillTriangle(40, 6, 64, 0, 88, 6, WHITE);
+    display.fillTriangle(40, 6, 64, 12, 88, 6, WHITE);
+    display.fillRect(54, 10, 20, 5, WHITE);
+    display.drawLine(64, 6, 86, 8, WHITE);                    // tassel
+    display.drawLine(86, 8, 86, 15, WHITE);
+    display.fillRect(85, 15, 3, 4, WHITE);
+}
+
+static void drawSquareGlasses() {
+    for (int k = 0; k < 2; k++) {
+        int cx = k ? USTAD_EYE_R : USTAD_EYE_L;
+        display.drawRect(cx - 15, USTAD_EYE_Y - 10, 30, 21, WHITE);
+        display.drawRect(cx - 14, USTAD_EYE_Y - 9, 28, 19, WHITE);
+    }
+    display.drawLine(USTAD_EYE_L + 15, USTAD_EYE_Y - 4, USTAD_EYE_R - 15, USTAD_EYE_Y - 4, WHITE);
+}
+
+static void drawUstadEyes(int px, int py) {
+    for (int k = 0; k < 2; k++) {
+        int cx = k ? USTAD_EYE_R : USTAD_EYE_L;
+        display.fillRoundRect(cx - 10, USTAD_EYE_Y - 6, 20, 14, 5, WHITE);
+        display.fillCircle(cx + px, USTAD_EYE_Y + 1 + py, 4, BLACK);
+    }
+}
+
+void ustadFace() {
+    unsigned long t = millis();
+    long react = personalityReactAge();
+    const int ey = USTAD_EYE_Y;
+    drawGradCap();
+
+    if (react >= 0 && personalityMoodIs("CORRECT")) {
+        // Shabash! Happy eyes, big smile and a tick with sparkles.
+        drawCurve(USTAD_EYE_L, ey + 2, 9, -4, 2);
+        drawCurve(USTAD_EYE_R, ey + 2, 9, -4, 2);
+        drawSquareGlasses();
+        drawCurve(64, 49, 10, 5, 3);
+        for (int k = 0; k < 3; k++) {
+            display.drawLine(108, 38 + k, 114, 46 + k, WHITE);
+            display.drawLine(114, 46 + k, 125, 26 + k, WHITE);
+        }
+        int sr = 1 + (int)((t / 150) % 2);
+        drawSparkle(10, 50, sr + 1);
+        drawSparkle(118, 56, 3 - sr);
+        return;
+    }
+    if (react >= 0 && personalityMoodIs("WRONG")) {
+        // Hmm, not quite: one eyebrow way up, wavy mouth, and a cross.
+        drawUstadEyes(0, 0);
+        drawSquareGlasses();
+        drawBrow(USTAD_EYE_L - 12, ey - 13, USTAD_EYE_L + 12, ey - 11);
+        drawCurve(USTAD_EYE_R, ey - 15, 12, -4, 2);
+        for (int dx = -9; dx <= 9; dx++) {
+            int y = 53 + (int)(2.0f * sinf(dx * 0.7f));
+            display.fillRect(64 + dx, y, 1, 2, WHITE);
+        }
+        for (int k = 0; k < 3; k++) {
+            display.drawLine(110 + k, 26, 124 + k, 42, WHITE);
+            display.drawLine(124 + k, 26, 110 + k, 42, WHITE);
+        }
+        return;
+    }
+    if (react >= 0) {
+        // Explained something: an idea lights up next to the teacher.
+        drawUstadEyes(3, -2);
+        drawSquareGlasses();
+        drawCurve(USTAD_EYE_R, ey - 14, 12, -2, 2);
+        drawBrow(USTAD_EYE_L - 12, ey - 14, USTAD_EYE_L + 12, ey - 14);
+        drawCurve(64, 50, 8, 4, 2);
+        display.drawCircle(117, 32, 6, WHITE);                     // light bulb
+        display.fillRect(115, 39, 5, 4, WHITE);
+        if ((t / 200) % 2) {
+            display.drawLine(117, 22, 117, 19, WHITE);
+            display.drawLine(108, 27, 106, 25, WHITE);
+            display.drawLine(126, 27, 127, 25, WHITE);
+        }
+        return;
+    }
+
+    if (isChatThinking()) {
+        // Pondering your answer: eyes up and to the side, "hmm", chalk dots.
+        drawUstadEyes(4, -3);
+        drawSquareGlasses();
+        drawBrow(USTAD_EYE_L - 12, ey - 14, USTAD_EYE_L + 12, ey - 14);
+        drawBrow(USTAD_EYE_R - 12, ey - 16, USTAD_EYE_R + 12, ey - 13);
+        drawCurve(64, 52, 5, -1, 2);
+        int active = (int)((t / 250) % 3);
+        for (int i = 0; i < 3; i++) {
+            if (i == active) display.fillCircle(56 + i * 8, 60, 1, WHITE);
+            else display.drawPixel(56 + i * 8, 60, WHITE);
+        }
+        return;
+    }
+
+    // Teaching: friendly look, one eyebrow slightly up, and a glint on the glasses now and then.
+    drawUstadEyes(0, 0);
+    drawSquareGlasses();
+    drawBrow(USTAD_EYE_L - 12, ey - 14, USTAD_EYE_L + 12, ey - 14);
+    drawCurve(USTAD_EYE_R, ey - 14, 12, -2, 2);
+    drawCurve(64, 51, 7, 3, 2);
+    if (t % 3000 < 300) {
+        display.drawLine(USTAD_EYE_R - 8, ey + 5, USTAD_EYE_R - 2, ey - 5, BLACK);
+        display.drawLine(USTAD_EYE_R - 5, ey + 5, USTAD_EYE_R + 1, ey - 5, BLACK);
+    }
 }

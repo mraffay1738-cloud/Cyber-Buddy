@@ -13,6 +13,9 @@ void updateExpression(){
         case PERS_ROAST: expressionToDisplay = EXPR_ROAST; return;
         case PERS_CRAZY: expressionToDisplay = EXPR_CRAZY; return;
         case PERS_KELA:  expressionToDisplay = EXPR_KELA;  return;
+        case PERS_AMMI:  expressionToDisplay = EXPR_AMMI;  return;
+        case PERS_SHAYAR: expressionToDisplay = EXPR_SHAYAR; return;
+        case PERS_USTAD: expressionToDisplay = EXPR_USTAD; return;
         default: break;
     }
 
