@@ -12,6 +12,7 @@ void updateExpression(){
         case PERS_GF:    expressionToDisplay = EXPR_GF;    return;
         case PERS_ROAST: expressionToDisplay = EXPR_ROAST; return;
         case PERS_CRAZY: expressionToDisplay = EXPR_CRAZY; return;
+        case PERS_KELA:  expressionToDisplay = EXPR_KELA;  return;
         default: break;
     }
 

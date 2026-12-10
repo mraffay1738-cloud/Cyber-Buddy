@@ -3,6 +3,7 @@
 #include "head.h"
 #include "timing.h"
 #include "personality.h"
+#include "chat_emotions.h"
 
 // Where the head should point in a personality mode, and how many degrees it may
 // move per step (faster = livelier, but keep it gentle on the servo's power supply).
@@ -34,6 +35,23 @@ static int personalityHeadTarget(int &degreesPerStep) {
         nextTwitch = t + 600 + random(0, 1600);
       }
       return twitchTarget;
+    }
+
+    case PERS_KELA: {
+      if (isPersonalityForgiven()) {
+        // Forgiven: a happy little wiggle after replies, otherwise a calm, gentle sway.
+        if (react >= 0 && react < 1500) return headCenter + ((react / 250) % 2 ? 6 : -6);
+        return headCenter + (int)lroundf(5.0f * sinf(t / 1100.0f));
+      }
+      // Naraz: face turned away. Snaps away after every reply, keeps its back to you
+      // while you type, peeks back for a moment and turns away again with an HMPH.
+      degreesPerStep = 2;
+      if (react >= 0 && react < 1500) { degreesPerStep = 3; return headCenter - 35; }
+      if (isChatThinking()) return headCenter - 28;
+      unsigned long c = t % KELA_CYCLE_MS;
+      if (c < KELA_PEEK_AT) return headCenter - 28;
+      if (c < KELA_HMPH_AT) return headCenter - 6;
+      return headCenter - 34;
     }
 
     default:

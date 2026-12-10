@@ -76,6 +76,7 @@ struct InMsg {
   InKind kind;
   bool fromDevice;   // IN_RESULT: answer to a message typed on this robot
   char emotion[16];
+  char mood[12];     // IN_RESULT: the personality's mood (KELA: NARAZ / MAAN_GAYA), may be empty
   char text[CHAT_REPLY_MAX_LEN + 1];
 };
 
@@ -92,10 +93,11 @@ struct Snapshot {
   uint32_t lastInteractionS;
   const char *personality;
   bool reacting;
+  const char *personaMood;
 };
 
 static portMUX_TYPE snapshotLock = portMUX_INITIALIZER_UNLOCKED;
-static Snapshot snapshot = {0, "NEUTRAL", "IDLE", "NEUTRAL", false, 0, "NORMAL", false};
+static Snapshot snapshot = {0, "NEUTRAL", "IDLE", "NEUTRAL", false, 0, "NORMAL", false, ""};
 static volatile Personality personalityForHello = PERS_NORMAL;   // set by loop(), read in the hello
 static volatile bool snapshotChanged = false;
 
@@ -134,6 +136,7 @@ static const char *expressionName(ActiveExpression e) {
     case EXPR_GF: return "GF";
     case EXPR_ROAST: return "ROAST";
     case EXPR_CRAZY: return "CRAZY";
+    case EXPR_KELA: return "KELA";
     default: return "IDLE";
   }
 }
@@ -168,11 +171,13 @@ static uint32_t wifiReconnects = 0;
 static uint32_t serverConnects = 0;
 static bool sentResetReason = false;
 
-static void postIn(InKind kind, const char *emotion = "", const char *text = "", bool fromDevice = false) {
+static void postIn(InKind kind, const char *emotion = "", const char *text = "", bool fromDevice = false,
+                   const char *mood = "") {
   static InMsg msg;   // only used from the network task
   msg.kind = kind;
   msg.fromDevice = fromDevice;
   strlcpy(msg.emotion, emotion ? emotion : "", sizeof(msg.emotion));
+  strlcpy(msg.mood, mood ? mood : "", sizeof(msg.mood));
   strlcpy(msg.text, text ? text : "", sizeof(msg.text));
   if (xQueueSend(inQueue, &msg, pdMS_TO_TICKS(50)) != pdTRUE) {
     Serial.println("[cloud] loop() is busy, dropped a message from the server");
@@ -202,6 +207,7 @@ static void sendState(const char *type) {
   doc["last_interaction_s"] = s.lastInteractionS;
   doc["personality"] = s.personality;
   doc["reacting"] = s.reacting;
+  doc["persona_mood"] = s.personaMood;
   doc["rssi"] = WiFi.RSSI();
   doc["ssid"] = WiFi.SSID();
   doc["ip"] = WiFi.localIP().toString();
@@ -260,7 +266,8 @@ static void handleServerMessage(uint8_t *payload, size_t length) {
   }
   else if (strcmp(type, "chat_result") == 0) {
     const char *source = doc["source"] | "web";
-    postIn(IN_RESULT, doc["emotion"] | "NEUTRAL", doc["reply"] | "", strcmp(source, "device") == 0);
+    postIn(IN_RESULT, doc["emotion"] | "NEUTRAL", doc["reply"] | "", strcmp(source, "device") == 0,
+           doc["mood"] | "");
   }
   else if (strcmp(type, "chat_error") == 0) {
     postIn(IN_ERROR, "", doc["error"] | "Chat failed");
@@ -463,12 +470,14 @@ static void updateSnapshot() {
   s.lastInteractionS = (millis() - lastInteractionTime) / 1000;
   s.personality = personalityName(getPersonality());
   s.reacting = personalityReactAge() >= 0;
+  s.personaMood = personalityMoodName();
   personalityForHello = getPersonality();
 
   portENTER_CRITICAL(&snapshotLock);
   bool changed = s.mood != snapshot.mood || s.expression != snapshot.expression ||
                  s.chatEmotion != snapshot.chatEmotion || s.thinking != snapshot.thinking ||
-                 s.personality != snapshot.personality || s.reacting != snapshot.reacting;
+                 s.personality != snapshot.personality || s.reacting != snapshot.reacting ||
+                 s.personaMood != snapshot.personaMood;
   snapshot = s;
   if (changed) snapshotChanged = true;
   portEXIT_CRITICAL(&snapshotLock);
@@ -502,6 +511,7 @@ void updateBackendClient() {
         }
         stopThinking();
         if (isSpecialPersonality()) {
+          applyPersonalityMood(in.mood);   // KELA: naraz or maan gaya, decided by the AI
           personalityReact();          // the mode's own reaction replaces emotions
         } else if (!applyChatEmotionName(in.emotion)) {
           Serial.printf("[cloud] Unknown emotion \"%s\", face unchanged\n", in.emotion);

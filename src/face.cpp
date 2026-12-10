@@ -115,6 +115,7 @@ void drawExpressionLabel() {
         case EXPR_GF: display.print("GF"); break;
         case EXPR_ROAST: display.print("ROAST"); break;
         case EXPR_CRAZY: display.print("CRAZY"); break;
+        case EXPR_KELA: display.print("KELA"); break;
     }
 #endif
 }
@@ -135,6 +136,7 @@ void thinkingFace();
 void gfFace();
 void roastFace();
 void crazyFace();
+void kelaFace();
 static void drawIrisWipe(unsigned long age);
 
 void updateFace() {
@@ -154,6 +156,7 @@ void updateFace() {
     else if (expressionToDisplay == EXPR_GF) gfFace();
     else if (expressionToDisplay == EXPR_ROAST) roastFace();
     else if (expressionToDisplay == EXPR_CRAZY) crazyFace();
+    else if (expressionToDisplay == EXPR_KELA) kelaFace();
 
     // A new personality opens like an iris (also back to normal, and at boot).
     unsigned long switchAge = personalitySwitchAge();
@@ -409,6 +412,8 @@ static const uint8_t GLYPH_H[5]    = {0x7F, 0x08, 0x08, 0x08, 0x7F};
 static const uint8_t GLYPH_A[5]    = {0x7C, 0x12, 0x11, 0x12, 0x7C};
 static const uint8_t GLYPH_Q[5]    = {0x02, 0x01, 0x59, 0x09, 0x06};   // ?
 static const uint8_t GLYPH_EXCL[5] = {0x00, 0x00, 0x5F, 0x00, 0x00};   // !
+static const uint8_t GLYPH_M[5]    = {0x7F, 0x02, 0x0C, 0x02, 0x7F};
+static const uint8_t GLYPH_P[5]    = {0x7F, 0x09, 0x09, 0x09, 0x06};
 
 static void drawGlyph(int x, int y, const uint8_t cols[5]) {
     for (int c = 0; c < 5; c++)
@@ -668,4 +673,177 @@ void crazyFace() {
     }
 
     if (glitch) drawGlitch(4);
+}
+
+
+/* ---------------- Kela Kha Gya mode: sulking, puffed cheeks, HMPH ----------------
+ *
+ * NARAZ (the AI hasn't forgiven you): glares away under lowered lids, puffed cheeks,
+ * a pout and a throbbing anger vein; peeks back at you, then turns its nose up: HMPH.
+ * MAAN_GAYA (you managed to manao it): shy glance, blush, small smile, one eyebrow
+ * still raised ("lekin yaad rahega"), and the banana is finally peeled.
+ */
+
+// "HMPH" (and "!" when shouting), 6 px per letter.
+static void drawHmph(int x, int y, bool bang) {
+    drawGlyph(x, y, GLYPH_H);
+    drawGlyph(x + 6, y, GLYPH_M);
+    drawGlyph(x + 12, y, GLYPH_P);
+    drawGlyph(x + 18, y, GLYPH_H);
+    if (bang) drawGlyph(x + 24, y, GLYPH_EXCL);
+}
+
+// Anime anger vein: four corners pointing at the centre.
+static void drawVein(int x, int y, int s) {
+    for (int k = 0; k < 2; k++) {   // 2 px thick
+        display.drawLine(x - s, y - 1 - k, x - 1 - k, y - 1 - k, WHITE);
+        display.drawLine(x - 1 - k, y - 1 - k, x - 1 - k, y - s, WHITE);
+        display.drawLine(x + 1 + k, y - s, x + 1 + k, y - 1 - k, WHITE);
+        display.drawLine(x + 1 + k, y - 1 - k, x + s, y - 1 - k, WHITE);
+        display.drawLine(x - s, y + 1 + k, x - 1 - k, y + 1 + k, WHITE);
+        display.drawLine(x - 1 - k, y + 1 + k, x - 1 - k, y + s, WHITE);
+        display.drawLine(x + 1 + k, y + s, x + 1 + k, y + 1 + k, WHITE);
+        display.drawLine(x + 1 + k, y + 1 + k, x + s, y + 1 + k, WHITE);
+    }
+}
+
+// The banana in the corner: whole while naraz, peeled once forgiven.
+static void drawBanana(int x, int y, bool peeled) {
+    display.fillCircle(x, y, 8, WHITE);
+    display.fillCircle(x + 4, y - 4, 8, BLACK);                // crescent; tips at (x-3,y-7) and (x+7,y+3)
+    if (peeled) {
+        display.fillCircle(x - 4, y - 10, 2, WHITE);           // the fruit pokes out
+        display.drawLine(x - 3, y - 7, x - 9, y - 3, WHITE);   // peel flaps hanging down
+        display.drawLine(x - 2, y - 7, x + 2, y - 3, WHITE);
+    } else {
+        display.drawLine(x - 3, y - 7, x - 5, y - 10, WHITE);  // stem
+        display.drawLine(x - 2, y - 7, x - 4, y - 10, WHITE);
+    }
+}
+
+// Cross, sulky eye: lid lowered towards the nose, pupil pushed to one side.
+static void drawSulkEye(int cx, int cy, int px, bool leftEye) {
+    display.fillRoundRect(cx - 18, cy - 9, 36, 20, 8, WHITE);
+    display.fillCircle(cx + px, cy + 3, 6, BLACK);
+    display.fillCircle(cx + px - 2, cy + 1, 1, WHITE);
+    if (leftEye) display.fillTriangle(cx - 19, cy - 10, cx + 19, cy - 10, cx + 19, cy + 1, BLACK);
+    else         display.fillTriangle(cx - 19, cy - 10, cx + 19, cy - 10, cx - 19, cy + 1, BLACK);
+}
+
+// Eyes squeezed shut in protest: closed lids with lashes, cross brows above.
+static void drawShutEyes(int cxL, int cxR, int cy) {
+    for (int k = 0; k < 3; k++) {
+        display.drawLine(cxL - 13, cy + k, cxL + 13, cy + 4 + k, WHITE);
+        display.drawLine(cxR - 13, cy + 4 + k, cxR + 13, cy + k, WHITE);
+    }
+    display.drawLine(cxL - 13, cy + 2, cxL - 17, cy + 6, WHITE);    // lashes
+    display.drawLine(cxL - 6, cy + 3, cxL - 8, cy + 8, WHITE);
+    display.drawLine(cxR + 13, cy + 2, cxR + 17, cy + 6, WHITE);
+    display.drawLine(cxR + 6, cy + 3, cxR + 8, cy + 8, WHITE);
+    drawBrow(cxL - 14, cy - 11, cxL + 12, cy - 7);                   // inner ends low
+    drawBrow(cxR - 12, cy - 7, cxR + 14, cy - 11);
+}
+
+// Pursed, pushed-out lips.
+static void drawPout(int mx) {
+    display.fillRoundRect(mx - 7, 47, 14, 10, 4, WHITE);
+    display.fillRoundRect(mx - 5, 49, 10, 6, 2, BLACK);
+    display.drawLine(mx - 4, 52, mx + 3, 52, WHITE);
+}
+
+void kelaFace() {
+    unsigned long t = millis();
+    long react = personalityReactAge();
+    bool forgiven = isPersonalityForgiven();
+    int cxL = faceCX(true), cxR = faceCX(false);
+    const int cy = 27;
+
+    drawBanana(118, 54, forgiven);
+
+    if (forgiven) {
+        if (react >= 0) {
+            // "Chalo theek hai, maaf kiya": happy closed eyes, blush, smile, a little heart.
+            drawCurve(cxL, cy + 2, 13, -6, 3);
+            drawCurve(cxR, cy + 2, 13, -6, 3);
+            drawBlush(cxL, cxR, 42);
+            drawCurve(64, 47, 10, 5, 3);
+            drawHeart(64, 10, 2 + (int)((t / 200) % 2));
+            return;
+        }
+        bool thinking = isChatThinking();
+        unsigned long c = t % KELA_CYCLE_MS;
+        bool glance = c >= KELA_PEEK_AT && c < KELA_HMPH_AT;
+        int px = thinking ? 0 : (glance ? 0 : 7);
+        int py = thinking ? -5 : 3;
+        drawGlossyEye(cxL, cy + 2, 34, 26, 10, px, py, 6);
+        drawGlossyEye(cxR, cy + 2, 34, 26, 10, px, py, 6);
+        drawBrow(cxL - 13, 12, cxL + 13, 12);
+        drawCurve(cxR, 11, 13, -3, 2);                // "lekin yaad rahega"
+        drawBlush(cxL, cxR, 42);
+        if (thinking) {
+            int active = (int)((t / 250) % 3);
+            for (int i = 0; i < 3; i++) {
+                if (i == active) display.fillCircle(56 + i * 8, 52, 1, WHITE);
+                else display.drawPixel(56 + i * 8, 52, WHITE);
+            }
+        } else {
+            drawCurve(64, 49, 7, 3, 2);
+        }
+        return;
+    }
+
+    if (react >= 0) {
+        // HMPH! Eyes shut, cheeks puffed right out, the vein throbbing hard.
+        drawShutEyes(cxL, cxR, cy);
+        display.drawCircle(cxL - 6, 45, 8, WHITE);
+        display.drawCircle(cxR + 6, 45, 8, WHITE);
+        drawPout(70);
+        drawVein(121, 7, 5 + (int)((t / 150) % 2) * 2);
+        drawHmph(49, 1, true);
+        return;
+    }
+
+    if (isChatThinking()) {
+        // Pretending not to listen, but one eye keeps peeking.
+        bool peek = (t % 1500) >= 900;
+        if (peek) {
+            display.fillRoundRect(cxL - 10, cy, 20, 9, 3, WHITE);
+            display.fillCircle(cxL - 2, cy + 5, 3, BLACK);
+            for (int k = 0; k < 3; k++) display.drawLine(cxR - 14, cy + 4 + k, cxR + 14, cy + k, WHITE);
+        } else {
+            drawShutEyes(cxL, cxR, cy);
+        }
+        display.drawCircle(cxL - 6, 45, 5, WHITE);
+        display.drawCircle(cxR + 6, 45, 5, WHITE);
+        drawPout(70);
+        drawVein(121, 7, 4);
+        int active = (int)((t / 300) % 3);
+        for (int i = 0; i < 3; i++) {
+            if (i == active) display.fillCircle(54 + i * 8, 60, 1, WHITE);
+            else display.drawPixel(54 + i * 8, 60, WHITE);
+        }
+        return;
+    }
+
+    unsigned long c = t % KELA_CYCLE_MS;
+    int puff = (int)((t / 400) % 2);
+    if (c < KELA_HMPH_AT) {
+        // Glaring away; peeking back at you for a moment.
+        int px = c < KELA_PEEK_AT ? 10 : -3;
+        drawSulkEye(cxL, cy, px, true);
+        drawSulkEye(cxR, cy, px, false);
+        drawBrow(cxL - 16, 12, cxL + 14, 17);
+        drawBrow(cxR - 14, 17, cxR + 16, 12);
+        display.drawCircle(cxL - 6, 45, 5 + puff, WHITE);
+        display.drawCircle(cxR + 6, 45, 5 + puff, WHITE);
+        drawPout(70);
+    } else {
+        // Nose up: HMPH.
+        drawShutEyes(cxL, cxR, cy - 3);
+        display.drawCircle(cxL - 6, 43, 7, WHITE);
+        display.drawCircle(cxR + 6, 43, 7, WHITE);
+        drawPout(70);
+        drawHmph(52, 1, false);
+    }
+    drawVein(121, 7, 4 + puff);
 }

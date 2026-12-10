@@ -15,7 +15,8 @@ enum ActiveExpression {
     EXPR_THINKING,     // waiting for the AI backend to reply
     EXPR_GF,           // personality modes (personality.h)
     EXPR_ROAST,
-    EXPR_CRAZY
+    EXPR_CRAZY,
+    EXPR_KELA
 };
 
 extern ActiveExpression expressionToDisplay;

@@ -27,6 +27,7 @@ The goal is to create a robot that can interact with humans through touch, expre
   - **GF Mode:** heart eyes that beat, blushing cheeks, floating hearts; winks and blows a kiss.
   - **Roast Mode:** unimpressed side-eye, smirk, flames; drops deal-with-it sunglasses after every burn.
   - **Crazy Mode:** spinning spiral eyes, toothy grin, screen glitches; laughs "HA HA" with a shaking head.
+  - **Kela Kha Gya Mode 🍌:** the desi friend who gets naraz over nothing (Roman Urdu + English). Glares away with puffed cheeks, a pout and an anger vein, turns its head away and goes "HMPH". You have to manao it: the AI decides when it forgives you, and then the face turns shy and smiling, with a peeled banana.
   
   While a mode is on, the touch pads, sleep and emotion faces are switched off. The mode is saved in flash, so it survives a reboot.
 
