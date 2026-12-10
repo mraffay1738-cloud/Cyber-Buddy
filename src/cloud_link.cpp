@@ -4,7 +4,7 @@
 //                               heartbeat every ~10 s (status for the website)
 //                               state right away when the face/mood changes
 //                               chat (Serial Monitor messages)
-//         <------               thinking / chat_result / chat_error / set_emotion
+//         <------               thinking / chat_result / chat_error / set_emotion / set_personality
 //
 // The network runs in its own FreeRTOS task on core 0, so a slow server, a TLS
 // handshake or a server waking up from sleep never freezes the face (core 1).
@@ -25,6 +25,7 @@
 #include "chat_emotions.h"
 #include "expression_controller.h"
 #include "app_state.h"
+#include "personality.h"
 #if !__has_include("secrets.h")
 #error "include/secrets.h is missing: copy include/secrets.example.h to include/secrets.h and fill in your details"
 #endif
@@ -68,6 +69,7 @@ enum InKind : uint8_t {
   IN_RESULT,         // AI reply + emotion
   IN_ERROR,          // chat failed
   IN_SET_EMOTION,    // owner pressed an emotion button on the website
+  IN_SET_PERSONALITY // owner switched the mode (also sent in "welcome")
 };
 
 struct InMsg {
@@ -88,10 +90,13 @@ struct Snapshot {
   const char *chatEmotion;
   bool thinking;
   uint32_t lastInteractionS;
+  const char *personality;
+  bool reacting;
 };
 
 static portMUX_TYPE snapshotLock = portMUX_INITIALIZER_UNLOCKED;
-static Snapshot snapshot = {0, "NEUTRAL", "IDLE", "NEUTRAL", false, 0};
+static Snapshot snapshot = {0, "NEUTRAL", "IDLE", "NEUTRAL", false, 0, "NORMAL", false};
+static volatile Personality personalityForHello = PERS_NORMAL;   // set by loop(), read in the hello
 static volatile bool snapshotChanged = false;
 
 static volatile bool registered = false;   // welcome received, server accepts us
@@ -126,6 +131,9 @@ static const char *expressionName(ActiveExpression e) {
     case EXPR_EXCITED: return "EXCITED";
     case EXPR_EMPATHETIC: return "EMPATHETIC";
     case EXPR_THINKING: return "THINKING";
+    case EXPR_GF: return "GF";
+    case EXPR_ROAST: return "ROAST";
+    case EXPR_CRAZY: return "CRAZY";
     default: return "IDLE";
   }
 }
@@ -192,6 +200,8 @@ static void sendState(const char *type) {
   doc["chat_emotion"] = s.chatEmotion;
   doc["thinking"] = s.thinking;
   doc["last_interaction_s"] = s.lastInteractionS;
+  doc["personality"] = s.personality;
+  doc["reacting"] = s.reacting;
   doc["rssi"] = WiFi.RSSI();
   doc["ssid"] = WiFi.SSID();
   doc["ip"] = WiFi.localIP().toString();
@@ -239,6 +249,7 @@ static void handleServerMessage(uint8_t *payload, size_t length) {
     sendState("heartbeat");          // the website shows "online" right away
     reportResetReasonOnce();
     postIn(IN_CONNECTED);
+    if (doc["personality"].is<const char *>()) postIn(IN_SET_PERSONALITY, doc["personality"] | "NORMAL");
   }
   else if (strcmp(type, "rejected") == 0) {
     rejectedByServer = true;
@@ -257,6 +268,9 @@ static void handleServerMessage(uint8_t *payload, size_t length) {
   else if (strcmp(type, "set_emotion") == 0) {
     postIn(IN_SET_EMOTION, doc["emotion"] | "NEUTRAL");
   }
+  else if (strcmp(type, "set_personality") == 0) {
+    postIn(IN_SET_PERSONALITY, doc["personality"] | "NORMAL");
+  }
 }
 
 static void onSocketEvent(WStype_t type, uint8_t *payload, size_t length) {
@@ -268,6 +282,7 @@ static void onSocketEvent(WStype_t type, uint8_t *payload, size_t length) {
       hello["device_id"] = CLOUD_DEVICE_ID;
       hello["token"] = CLOUD_DEVICE_TOKEN;
       hello["firmware"] = FIRMWARE_VERSION;
+      hello["personality"] = personalityName(personalityForHello);   // kept after a server restart
       sendJson(hello);
       break;
     }
@@ -387,6 +402,7 @@ static void networkTask(void *) {
 void initBackendClient() {
   outQueue = xQueueCreate(3, sizeof(OutMsg));
   inQueue = xQueueCreate(3, sizeof(InMsg));
+  personalityForHello = getPersonality();   // the first hello already carries the saved mode
   Serial.printf("[cloud] Cloud mode: server %s:%d (%s)\n", CLOUD_HOST, CLOUD_PORT, CLOUD_USE_TLS ? "secure" : "not encrypted");
   // Core 0 runs Wi-Fi; loop() (face, touch, servo) runs on core 1. TLS needs a big stack.
   xTaskCreatePinnedToCore(networkTask, "cloud", 12288, nullptr, 1, nullptr, 0);
@@ -445,10 +461,14 @@ static void updateSnapshot() {
   s.chatEmotion = chatEmotionName(getChatEmotion());
   s.thinking = isChatThinking();
   s.lastInteractionS = (millis() - lastInteractionTime) / 1000;
+  s.personality = personalityName(getPersonality());
+  s.reacting = personalityReactAge() >= 0;
+  personalityForHello = getPersonality();
 
   portENTER_CRITICAL(&snapshotLock);
   bool changed = s.mood != snapshot.mood || s.expression != snapshot.expression ||
-                 s.chatEmotion != snapshot.chatEmotion || s.thinking != snapshot.thinking;
+                 s.chatEmotion != snapshot.chatEmotion || s.thinking != snapshot.thinking ||
+                 s.personality != snapshot.personality || s.reacting != snapshot.reacting;
   snapshot = s;
   if (changed) snapshotChanged = true;
   portEXIT_CRITICAL(&snapshotLock);
@@ -481,7 +501,9 @@ void updateBackendClient() {
           Serial.printf("[website chat] Buddy (%s): %s\n", in.emotion, in.text);
         }
         stopThinking();
-        if (!applyChatEmotionName(in.emotion)) {
+        if (isSpecialPersonality()) {
+          personalityReact();          // the mode's own reaction replaces emotions
+        } else if (!applyChatEmotionName(in.emotion)) {
           Serial.printf("[cloud] Unknown emotion \"%s\", face unchanged\n", in.emotion);
         }
         break;
@@ -493,8 +515,19 @@ void updateBackendClient() {
         break;
 
       case IN_SET_EMOTION:
+        if (isSpecialPersonality()) {
+          Serial.printf("[cloud] Ignored emotion %s: emotions are off in %s mode\n", in.emotion,
+                        personalityName(getPersonality()));
+          break;
+        }
         Serial.printf("[cloud] Website set the emotion to %s\n", in.emotion);
         applyChatEmotionName(in.emotion);
+        break;
+
+      case IN_SET_PERSONALITY:
+        if (!applyPersonalityName(in.emotion)) {
+          Serial.printf("[cloud] Unknown personality \"%s\", mode unchanged\n", in.emotion);
+        }
         break;
     }
   }

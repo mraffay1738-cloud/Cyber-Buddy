@@ -12,6 +12,7 @@
 #include "wifi_manager.h"
 #include "backend_client.h"
 #include "serial_chat.h"
+#include "personality.h"
 
 #if CHAT_DEMO
 // Cycles through the chat emotions so every face can be checked on the screen.
@@ -58,6 +59,7 @@ void setup() {
   display.display();
 
   initWifi();            // keeps retrying in the background if this times out
+  initPersonality();     // before the network: the server is told which mode we're in
   initBackendClient();
 
   display.clearDisplay();

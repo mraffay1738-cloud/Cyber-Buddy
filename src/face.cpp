@@ -3,6 +3,8 @@
 #include "face.h"
 #include "expression_controller.h"
 #include "wifi_manager.h"
+#include "personality.h"
+#include "chat_emotions.h"
 
 // Set to 1 to print the expression name in the top-left corner (debug only).
 #define SHOW_EXPRESSION_LABEL 0
@@ -110,6 +112,9 @@ void drawExpressionLabel() {
         case EXPR_EXCITED: display.print("EXCITED"); break;
         case EXPR_EMPATHETIC: display.print("EMPATHETIC"); break;
         case EXPR_THINKING: display.print("THINKING"); break;
+        case EXPR_GF: display.print("GF"); break;
+        case EXPR_ROAST: display.print("ROAST"); break;
+        case EXPR_CRAZY: display.print("CRAZY"); break;
     }
 #endif
 }
@@ -127,6 +132,10 @@ void confusedFace();
 void excitedFace();
 void empatheticFace();
 void thinkingFace();
+void gfFace();
+void roastFace();
+void crazyFace();
+static void drawIrisWipe(unsigned long age);
 
 void updateFace() {
     display.clearDisplay();
@@ -142,6 +151,13 @@ void updateFace() {
     else if (expressionToDisplay == EXPR_EXCITED) excitedFace();
     else if (expressionToDisplay == EXPR_EMPATHETIC) empatheticFace();
     else if (expressionToDisplay == EXPR_THINKING) thinkingFace();
+    else if (expressionToDisplay == EXPR_GF) gfFace();
+    else if (expressionToDisplay == EXPR_ROAST) roastFace();
+    else if (expressionToDisplay == EXPR_CRAZY) crazyFace();
+
+    // A new personality opens like an iris (also back to normal, and at boot).
+    unsigned long switchAge = personalitySwitchAge();
+    if (switchAge < PERSONALITY_INTRO_MS) drawIrisWipe(switchAge);
 
     drawWifiStatus();
     drawExpressionLabel();
@@ -377,4 +393,279 @@ void drawFloatingZs() {
             display.print("Z");
         }
     }
+}
+
+/* =====================================================================
+ *  Personality faces (personality.h)
+ *
+ *  Each mode has three states: idle, thinking (waiting for the AI) and a
+ *  reaction for PERSONALITY_REACT_MS after every reply. Everything is drawn
+ *  from millis(), so no extra animation state is needed.
+ *  The website's oled.js draws the same pixels: keep both in sync.
+ * ===================================================================== */
+
+// 5x7 glyphs, columns of the classic Adafruit font (bit 0 = top row).
+static const uint8_t GLYPH_H[5]    = {0x7F, 0x08, 0x08, 0x08, 0x7F};
+static const uint8_t GLYPH_A[5]    = {0x7C, 0x12, 0x11, 0x12, 0x7C};
+static const uint8_t GLYPH_Q[5]    = {0x02, 0x01, 0x59, 0x09, 0x06};   // ?
+static const uint8_t GLYPH_EXCL[5] = {0x00, 0x00, 0x5F, 0x00, 0x00};   // !
+
+static void drawGlyph(int x, int y, const uint8_t cols[5]) {
+    for (int c = 0; c < 5; c++)
+        for (int r = 0; r < 8; r++)
+            if (cols[c] & (1 << r)) display.drawPixel(x + c, y + r, WHITE);
+}
+
+// Opening iris: black outside a growing circle, with a bright rim.
+static void drawIrisWipe(unsigned long age) {
+    int r = 4 + (int)(age * 72 / PERSONALITY_INTRO_MS);
+    for (int y = 0; y < SCREEN_HEIGHT; y++) {
+        int dy = y - 32;
+        if (dy * dy >= r * r) { display.drawFastHLine(0, y, SCREEN_WIDTH, BLACK); continue; }
+        int dx = (int)sqrtf((float)(r * r - dy * dy));
+        if (64 - dx > 0) display.drawFastHLine(0, y, 64 - dx, BLACK);
+        if (64 + dx < SCREEN_WIDTH) display.drawFastHLine(64 + dx, y, SCREEN_WIDTH - (64 + dx), BLACK);
+    }
+    display.drawCircle(64, 32, r, WHITE);
+}
+
+/* ---------------- GF mode: heart eyes, blush, floating hearts ---------------- */
+
+static void drawFloatingHearts(unsigned long t, int count) {
+    static const int xs[3]  = {5, 123, 64};
+    static const int y0s[3] = {58, 58, 42};
+    static const int y1s[3] = {14, 14, 6};
+    for (int i = 0; i < count; i++) {
+        unsigned long p = (t + i * 1000UL) % 3000UL;
+        int y = y0s[i] - (int)((long)(y0s[i] - y1s[i]) * (long)p / 3000L);
+        int x = xs[i] + (int)lroundf(2.0f * sinf((t + i * 700UL) / 300.0f));
+        drawHeart(x, y, p < 2000 ? 2 : 1);
+    }
+}
+
+static void drawBlush(int cxL, int cxR, int y) {
+    for (int i = 0; i < 3; i++) {
+        display.drawLine(cxL - 14 + i * 4, y + 3, cxL - 12 + i * 4, y, WHITE);
+        display.drawLine(cxR + 2 + i * 4, y + 3, cxR + 4 + i * 4, y, WHITE);
+    }
+}
+
+// drawHeart(cx, top, r) spans top-r .. top+3r, so this centres it on cy.
+static void drawHeartEye(int cx, int cy, int r) {
+    drawHeart(cx, cy - r, r);
+}
+
+void gfFace() {
+    unsigned long t = millis();
+    long react = personalityReactAge();
+    int cxL = faceCX(true), cxR = faceCX(false);
+    const int cy = 27;
+
+    drawFloatingHearts(t, react >= 0 ? 2 : 3);   // the kiss uses the middle lane
+
+    if (isChatThinking()) {
+        // Daydreaming: closed happy eyes, little hearts "typing".
+        drawCurve(cxL, cy + 2, 13, -6, 3);
+        drawCurve(cxR, cy + 2, 13, -6, 3);
+        drawBlush(cxL, cxR, 44);
+        int active = (int)((t / 250) % 3);
+        for (int i = 0; i < 3; i++) drawHeart(56 + i * 8, 51, i == active ? 2 : 1);
+        return;
+    }
+
+    if (react >= 0) {
+        // Wink and blow a kiss that floats up between the eyes.
+        drawHeartEye(cxL, cy, 9 + (int)((t / 150) % 2));
+        drawCurve(cxR, cy + 2, 13, -6, 3);
+        drawBlush(cxL, cxR, 44);
+        display.drawCircle(64, 51, 3, WHITE);                 // puckered lips
+        display.drawCircle(64, 51, 2, WHITE);
+        if (react < 1800) {
+            int hx = 64 + (int)lroundf(3.0f * sinf(react / 120.0f));
+            int hy = 44 - (int)(react * 40 / 1800);
+            drawHeart(hx, hy, 1 + (int)(react * 3 / 1800));
+        }
+        return;
+    }
+
+    // Idle: heart eyes beating "lub-dub", blushing, cat smile.
+    unsigned long beat = t % 1200;
+    int r = 7 + (beat < 120 ? 2 : (beat >= 240 && beat < 360) ? 1 : 0);
+    drawHeartEye(cxL, cy, r);
+    drawHeartEye(cxR, cy, r);
+    drawBlush(cxL, cxR, 44);
+    drawCurve(60, 49, 4, 3, 2);
+    drawCurve(68, 49, 4, 3, 2);
+}
+
+/* ---------------- Roast mode: side-eye, smirk, flames, sunglasses ---------------- */
+
+// A flame: round base, a tall tongue, a small side tongue and a dark core.
+static void drawFlame(int x, int base, int h, int lean) {
+    display.fillCircle(x, base - 3, 4, WHITE);
+    display.fillTriangle(x - 4, base - 3, x + 4, base - 3, x + lean, base - 3 - h, WHITE);
+    display.fillTriangle(x - 4, base - 4, x - 1, base - 4, x - 3 - lean, base - 4 - h / 2, WHITE);
+    display.fillCircle(x, base - 2, 1, BLACK);
+    display.fillTriangle(x - 1, base - 2, x + 1, base - 2, x + lean / 2, base - 3 - h / 3, BLACK);
+}
+
+static void drawFlames(unsigned long t, int extra) {
+    int f = (int)((t / 90) % 3);
+    int lean = (int)((t / 120) % 3) - 1;
+    drawFlame(7, 64, 10 + f * 2 + extra, lean);
+    drawFlame(16, 64, 6 + ((f + 1) % 3) * 2 + extra / 2, -lean);
+    drawFlame(121, 64, 10 + ((f + 2) % 3) * 2 + extra, -lean);
+    drawFlame(112, 64, 6 + f * 2 + extra / 2, lean);
+}
+
+// Half-closed, deeply unimpressed eye.
+static void drawBoredEye(int cx, int cy, int px, int py) {
+    display.fillRoundRect(cx - 19, cy - 11, 38, 22, 8, WHITE);
+    display.fillCircle(cx + px, cy + py, 5, BLACK);
+    display.fillRect(cx - 20, cy - 12, 40, 10, BLACK);          // heavy lid
+    display.drawLine(cx - 19, cy - 2, cx + 19, cy - 2, WHITE);  // lid edge
+}
+
+static void drawSunglasses(int cxL, int cxR, int gy) {
+    for (int k = 0; k < 2; k++) {
+        int cx = k ? cxR : cxL;
+        display.fillRoundRect(cx - 19, gy - 10, 38, 20, 5, WHITE);
+        display.drawLine(cx - 12, gy - 6, cx - 5, gy + 5, BLACK);    // glare
+        display.drawLine(cx - 9, gy - 6, cx - 2, gy + 5, BLACK);
+    }
+    display.fillRect(cxL + 19, gy - 8, cxR - cxL - 38, 3, WHITE);    // bridge
+    display.drawLine(cxL - 19, gy - 7, 1, gy - 11, WHITE);            // arms
+    display.drawLine(cxR + 19, gy - 7, 126, gy - 11, WHITE);
+}
+
+void roastFace() {
+    unsigned long t = millis();
+    long react = personalityReactAge();
+    int cxL = faceCX(true), cxR = faceCX(false);
+    const int cy = 27;
+
+    if (isChatThinking()) {
+        // Eye roll: pupils circle under the lids, flat "ugh" mouth, dots.
+        int px = (int)lroundf(10.0f * cosf(t / 260.0f));
+        drawBoredEye(cxL, cy, px, 0);
+        drawBoredEye(cxR, cy, px, 0);
+        drawBrow(cxL - 16, 12, cxL + 15, 12);
+        drawBrow(cxR - 15, 12, cxR + 16, 12);
+        display.fillRect(55, 50, 18, 2, WHITE);
+        int active = (int)((t / 250) % 3);
+        for (int i = 0; i < 3; i++) {
+            if (i == active) display.fillCircle(56 + i * 8, 57, 1, WHITE);
+            else display.drawPixel(56 + i * 8, 57, WHITE);
+        }
+        drawFlames(t, -3);
+        return;
+    }
+
+    if (react >= 0) {
+        // "Deal with it": sunglasses drop in, smug grin, flames flare up.
+        int gy = react < 600 ? -12 + (int)(react * 41 / 600) : 29;
+        drawBoredEye(cxL, cy, 0, 4);
+        drawBoredEye(cxR, cy, 0, 4);
+        drawSunglasses(cxL, cxR, gy);
+        drawCurve(64, 48, 12, 5, 3);
+        drawFlames(t, 6);
+        return;
+    }
+
+    // Idle: side-eye that switches sides, one raised brow, smirk.
+    int side = sinf(t / 1800.0f) > 0 ? 10 : -10;
+    drawBoredEye(cxL, cy, side, 4);
+    drawBoredEye(cxR, cy, side, 4);
+    drawBrow(cxL - 16, 12, cxL + 15, 15);                 // low, flat
+    drawCurve(cxR, 11, 15, -4, 2);                         // raised, skeptical
+    display.fillRect(52, 51, 13, 2, WHITE);                // smirk
+    drawBrow(64, 51, 74, 46);
+    display.drawPixel(76, 45, WHITE);
+    drawFlames(t, 0);
+}
+
+/* ---------------- Crazy mode: spiral eyes, toothy grin, glitches ---------------- */
+
+static void drawSpiral(int cx, int cy, int radius, float spin) {
+    const int N = 40;
+    int lastX = cx, lastY = cy;
+    for (int k = 1; k <= N; k++) {
+        float a = k * 0.42f + spin;
+        float rr = (float)radius * k / N;
+        int x = cx + (int)lroundf(rr * cosf(a));
+        int y = cy + (int)lroundf(rr * sinf(a));
+        display.drawLine(lastX, lastY, x, y, WHITE);
+        display.drawLine(lastX + 1, lastY, x + 1, y, WHITE);
+        lastX = x;
+        lastY = y;
+    }
+    display.drawCircle(cx, cy, radius + 3, WHITE);
+}
+
+// Torn scanlines and stray pixels, like a broken screen.
+static void drawGlitch(int amount) {
+    for (int i = 0; i < amount; i++) {
+        display.fillRect(0, random(0, SCREEN_HEIGHT), SCREEN_WIDTH, 1 + random(0, 2), BLACK);
+        display.fillRect(random(0, 120), random(0, SCREEN_HEIGHT), random(4, 20), 1, WHITE);
+    }
+}
+
+void crazyFace() {
+    unsigned long t = millis();
+    long react = personalityReactAge();
+    int cxL = faceCX(true), cxR = faceCX(false);
+    const int cy = 27;
+    bool glitch = (t % 1700) < 140;
+    int ox = glitch ? ((t / 30) % 2 ? 3 : -3) : 0;
+
+    if (react >= 0) {
+        // Maniac laugh: squeezed > < eyes, huge open mouth, HA HA, shaking.
+        ox = (t / 60) % 2 ? 2 : -2;
+        for (int d = 0; d < 3; d++) {
+            display.drawLine(cxL - 10 + d + ox, cy - 9, cxL + 8 + d + ox, cy, WHITE);
+            display.drawLine(cxL + 8 + d + ox, cy, cxL - 10 + d + ox, cy + 9, WHITE);
+            display.drawLine(cxR + 10 - d + ox, cy - 9, cxR - 8 - d + ox, cy, WHITE);
+            display.drawLine(cxR - 8 - d + ox, cy, cxR + 10 - d + ox, cy + 9, WHITE);
+        }
+        display.fillCircle(64 + ox, 44, 15, WHITE);           // wide-open laughing mouth
+        display.fillRect(48 + ox, 28, 33, 16, BLACK);
+        display.fillCircle(64 + ox, 44, 12, BLACK);
+        display.fillRect(51 + ox, 44, 27, 3, WHITE);          // top teeth
+        display.fillCircle(64 + ox, 56, 5, WHITE);            // tongue
+        static const int hx[4] = {3, 113, 3, 113};
+        static const int hy[4] = {14, 14, 40, 40};
+        for (int i = 0; i < 4; i++) {
+            if ((t / 250 + i) % 2 == 0) {
+                drawGlyph(hx[i], hy[i], GLYPH_H);
+                drawGlyph(hx[i] + 6, hy[i], GLYPH_A);
+            }
+        }
+        if (glitch) drawGlitch(3);
+        return;
+    }
+
+    bool thinking = isChatThinking();
+    float spin = t / (thinking ? 60.0f : 180.0f);
+    int twitch = ((t / 100) % 13 == 0) ? 3 : 0;
+    drawSpiral(cxL + ox, cy, 13, spin);
+    drawSpiral(cxR + ox + twitch, cy - 1, 10, -spin * 1.4f);
+
+    if (thinking) {
+        // Processing... badly: frantic squiggle mouth and a bouncing "?".
+        for (int dx = -14; dx <= 14; dx++) {
+            int y = 53 + (int)(3.0f * sinf(dx * 0.6f + t / 70.0f));
+            display.fillRect(64 + dx + ox, y, 1, 2, WHITE);
+        }
+        drawGlyph(61 + (int)lroundf(4.0f * sinf(t / 200.0f)), 1, GLYPH_Q);
+    } else {
+        // Manic toothy grin that wobbles side to side.
+        int mx = 42 + ox + (int)lroundf(2.0f * sinf(t / 130.0f));
+        display.fillRoundRect(mx, 46, 44, 15, 6, WHITE);
+        display.fillRoundRect(mx + 2, 48, 40, 11, 4, BLACK);
+        for (int i = 0; i < 7; i++) display.drawFastVLine(mx + 4 + i * 6, 48, 11, WHITE);
+        display.drawFastHLine(mx + 2, 53, 40, WHITE);
+        if (twitch) drawGlyph(120, 2, GLYPH_EXCL);
+    }
+
+    if (glitch) drawGlitch(4);
 }

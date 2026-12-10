@@ -2,11 +2,20 @@
 #include "animations.h"
 #include "app_state.h"
 #include "timing.h"
+#include "personality.h"
 
 static const int sadStepInterval = 40;   // ms per pixel while drooping / recovering
 
 void updateAnimation()
 {
+  // Personality faces animate themselves from millis(); keep the shared eye offsets at rest.
+  if (isSpecialPersonality()) {
+    eyeOffsetX = 0;
+    eyeOffsetY = 0;
+    currentEyeHeight = eyeHeight;
+    return;
+  }
+
   // Only the idle face draws currentEyeHeight with plain eyes, so only it blinks.
   // (Blinking during SAD used to undo the droop.)
   if (currentMood == IDLE) {

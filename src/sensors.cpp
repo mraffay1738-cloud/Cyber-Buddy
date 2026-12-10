@@ -2,6 +2,7 @@
 #include "sensors.h"
 #include "app_state.h"
 #include "brain.h"
+#include "personality.h"
 
 struct TouchPad
 {
@@ -77,6 +78,9 @@ void readSensors()
 
   for (int i = 0; i < PAD_COUNT; i++) {
     if (!pressedNow(pads[i], readings[i])) continue;
+    // Personality modes switch the pads off (still read above, so the debounce
+    // state stays right and a finger already on a pad doesn't fire on exit).
+    if (isSpecialPersonality()) continue;
 
     bool wasSleeping = (currentMood == SLEEPING);
     registerInteraction();       // restarts the sleep timer, wakes if asleep

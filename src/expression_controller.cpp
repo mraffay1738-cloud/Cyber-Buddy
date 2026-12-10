@@ -1,11 +1,20 @@
 #include "expression_controller.h"
 #include "app_state.h"
 #include "chat_emotions.h"
+#include "personality.h"
 
 ActiveExpression expressionToDisplay = EXPR_IDLE;
 
-// Priority: touch moods > sleeping > thinking (waiting for AI) > chat emotion > idle.
+// Priority: personality mode > touch moods > sleeping > thinking (waiting for AI) > chat emotion > idle.
+// A personality face draws its own thinking and reaction states (face.cpp).
 void updateExpression(){
+    switch (getPersonality()) {
+        case PERS_GF:    expressionToDisplay = EXPR_GF;    return;
+        case PERS_ROAST: expressionToDisplay = EXPR_ROAST; return;
+        case PERS_CRAZY: expressionToDisplay = EXPR_CRAZY; return;
+        default: break;
+    }
+
     switch (currentMood) {
         case HAPPY:    expressionToDisplay = EXPR_HAPPY;    return;
         case SAD:      expressionToDisplay = EXPR_SAD;      return;

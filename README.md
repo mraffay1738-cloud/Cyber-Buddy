@@ -19,6 +19,12 @@ The goal is to create a robot that can interact with humans through touch, expre
 - **Eye Animations:** Animated eye movements, blinking, and emotion-based expressions.
 - **Modular Software Architecture:** Code is divided into separate header and source files for easier development and maintenance.
 - **Separate Chat Emotion System:** A dedicated emotion controller separates AI-generated emotions from physical touch interactions.
+- **Personality Modes:** Switch the robot into a different character from the website. Each has its own AI voice, its own animated face (idle, thinking and a reaction after every reply) and its own head movement:
+  - **GF Mode:** heart eyes that beat, blushing cheeks, floating hearts; winks and blows a kiss.
+  - **Roast Mode:** unimpressed side-eye, smirk, flames; drops deal-with-it sunglasses after every burn.
+  - **Crazy Mode:** spinning spiral eyes, toothy grin, screen glitches; laughs "HA HA" with a shaking head.
+  
+  While a mode is on, the touch pads, sleep and emotion faces are switched off. The mode is saved in flash, so it survives a reboot.
 
 ### AI Integration (In Development)
 
@@ -123,7 +129,7 @@ Cyber Buddy uses separate systems for physical and conversational emotions.
 2. **Chat Emotion System:** AI-generated responses can provide emotional states.
 3. **Expression Controller:** Determines which expression should be displayed on the OLED.
 
-Physical touch interactions have priority over chat-based expressions.
+Physical touch interactions have priority over chat-based expressions, and an active personality mode (`personality.cpp`) has priority over everything.
 
 ---
 

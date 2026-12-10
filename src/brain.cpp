@@ -3,6 +3,7 @@
 #include "app_state.h"
 #include "animations.h"
 #include "chat_emotions.h"
+#include "personality.h"
 
 static void clearFloatingZs()
 {
@@ -55,6 +56,14 @@ static unsigned long moodDuration(Mood mood)
 
 void updateBrain()
 {
+  // Personality modes: no touch moods, no looking around, no sleep. The mode's
+  // own face and head movement (face.cpp, head.cpp) take over completely.
+  if (isSpecialPersonality()) {
+    if (currentMood != IDLE) setMood(IDLE);
+    lastInteractionTime = millis();
+    return;
+  }
+
   if (currentMood == IDLE) {
     randomLook();
   }
