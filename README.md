@@ -24,7 +24,7 @@ The goal is to create a robot that can interact with humans through touch, expre
 - **Modular Software Architecture:** Code is divided into separate header and source files for easier development and maintenance.
 - **Separate Chat Emotion System:** A dedicated emotion controller separates AI-generated emotions from physical touch interactions.
 - **Personality Modes:** Switch the robot into a different character from the website. Each has its own AI voice, its own animated face (idle, thinking and a reaction after every reply) and its own head movement:
-  - **GF Mode:** heart eyes that beat, blushing cheeks, floating hearts; winks and blows a kiss.
+  - **Mehbooba Mode ❤️:** heart eyes that beat, blushing cheeks, floating hearts; winks and blows a kiss.
   - **Roast Mode:** unimpressed side-eye, smirk, flames; drops deal-with-it sunglasses after every burn.
   - **Crazy Mode:** spinning spiral eyes, toothy grin, screen glitches; laughs "HA HA" with a shaking head.
   - **Kela Kha Gya Mode 🍌:** the desi friend who gets naraz over nothing (Roman Urdu + English). Glares away with puffed cheeks, a pout and an anger vein, turns its head away and goes "HMPH". You have to manao it: the AI decides when it forgives you, and then the face turns shy and smiling, with a peeled banana.

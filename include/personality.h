@@ -6,7 +6,7 @@
 // (it is saved in flash, so it survives a reboot).
 //
 //   PERS_NORMAL  the original companion: touch moods, sleep, the 9 AI emotion faces.
-//   PERS_GF      GF mode: heart eyes, blushing, floating hearts, gentle head sway.
+//   PERS_GF      Mehbooba mode (id "GF"): heart eyes, blushing, floating hearts, gentle head sway.
 //   PERS_ROAST   Roast mode: side-eye, smirk, flames, sunglasses after each burn.
 //   PERS_CRAZY   Crazy mode: spinning spiral eyes, toothy grin, glitches, twitchy head.
 //   PERS_KELA    Kela Kha Gya mode: the friend who gets naraz over nothing. Sulks with

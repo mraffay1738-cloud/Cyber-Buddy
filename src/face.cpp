@@ -434,7 +434,7 @@ static void drawIrisWipe(unsigned long age) {
     display.drawCircle(64, 32, r, WHITE);
 }
 
-/* ---------------- GF mode: heart eyes, blush, floating hearts ---------------- */
+/* ---------------- Mehbooba mode (id GF): heart eyes, blush, floating hearts ---------------- */
 
 static void drawFloatingHearts(unsigned long t, int count) {
     static const int xs[3]  = {5, 123, 64};
