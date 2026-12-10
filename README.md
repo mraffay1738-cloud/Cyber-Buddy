@@ -2,6 +2,10 @@
 
 ### An ESP32-Powered Interactive AI Companion Robot
 
+[![CI](https://github.com/mraffay1738-cloud/Cyber-Buddy/actions/workflows/ci.yml/badge.svg)](https://github.com/mraffay1738-cloud/Cyber-Buddy/actions/workflows/ci.yml)
+[![Web platform](https://img.shields.io/badge/web%20platform-Cyber--Buddy--Web-e8742a)](https://github.com/mraffay1738-cloud/Cyber-Buddy-Web)
+[![Live demo](https://img.shields.io/badge/live-cyber--buddy--marx.onrender.com-e8742a)](https://cyber-buddy-marx.onrender.com)
+
 Cyber Buddy is an interactive companion robot built around the ESP32 microcontroller. It combines embedded systems programming, physical interaction, animated OLED expressions, servo-based movement, and AI-powered conversational capabilities.
 
 The goal is to create a robot that can interact with humans through touch, express emotions using animated eyes, move its head, and eventually communicate through an AI backend.
