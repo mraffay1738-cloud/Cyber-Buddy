@@ -73,7 +73,8 @@
 #define WIFI_RETRY_INTERVAL_MS 30000
 // Lower transmit power = smaller current spikes. Helps prevent brownout resets
 // while the servo is powered from the ESP32's 5V pin.
-#define WIFI_TX_POWER WIFI_POWER_15dBm
+// 11 dBm is plenty indoors (the robot sees about -30 to -45 dBm) and draws less per burst.
+#define WIFI_TX_POWER WIFI_POWER_11dBm
 
 // Free AI models can be slow; give up after this long.
 #define BACKEND_TIMEOUT_MS 30000

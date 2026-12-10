@@ -42,6 +42,10 @@ void setup() {
 
   headServo.attach(SERVO_PIN);
   headServo.write(headCenter);
+  // Let the head reach the centre, then release the servo before Wi-Fi starts:
+  // both at once is the biggest current spike of all (brownout reset loops).
+  delay(500);
+  headServo.detach();
 
   if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
     Serial.println("OLED NOT FOUND!");

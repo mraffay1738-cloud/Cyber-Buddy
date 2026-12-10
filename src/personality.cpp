@@ -19,6 +19,7 @@ void initPersonality() {
     // Only the online server can switch modes, so only cloud mode restores one.
     prefs.begin("buddy", true);
     uint8_t saved = prefs.getUChar("persona", PERS_NORMAL);
+    forgiven = prefs.getBool("forgiven", false);   // a restart doesn't undo a manao
     prefs.end();
     if (saved <= PERS_KELA) current = (Personality)saved;
 #endif
@@ -37,6 +38,7 @@ void setPersonality(Personality personality) {
 
     prefs.begin("buddy", false);
     prefs.putUChar("persona", (uint8_t)personality);
+    prefs.putBool("forgiven", false);
     prefs.end();
 
     // Leave any touch mood, sleep or AI emotion behind.
@@ -104,6 +106,9 @@ void applyPersonalityMood(const char *mood) {
     bool now = strcasecmp(mood, "MAAN_GAYA") == 0;
     if (now != forgiven) {
         Serial.println(now ? "[personality] Maan gaya! (forgiven)" : "[personality] Naraz again");
+        prefs.begin("buddy", false);       // only written when it changes
+        prefs.putBool("forgiven", now);
+        prefs.end();
     }
     forgiven = now;
 }
