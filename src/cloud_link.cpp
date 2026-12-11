@@ -16,6 +16,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <time.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <WebSocketsClient.h>
@@ -42,6 +43,14 @@
 #endif
 #ifndef CLOUD_DEVICE_ID
 #define CLOUD_DEVICE_ID "cyber-buddy-01"
+#endif
+// Check the server's TLS certificate against server_ca.h (and that it is issued for
+// CLOUD_HOST). Only set this to 0 in secrets.h to debug a certificate problem.
+#ifndef CLOUD_VERIFY_CERT
+#define CLOUD_VERIFY_CERT 1
+#endif
+#if CLOUD_USE_TLS && CLOUD_VERIFY_CERT
+#include "server_ca.h"
 #endif
 
 // ---------------- the WebSocket client, with a peek at its connection state ----------------
@@ -333,7 +342,11 @@ static void keepServerAwake() {
   http.setTimeout(10000);
 #if CLOUD_USE_TLS
   static WiFiClientSecure client;
-  client.setInsecure();   // see docs: no certificate pinning yet
+#if CLOUD_VERIFY_CERT
+  client.setCACert(SERVER_ROOT_CAS);
+#else
+  client.setInsecure();
+#endif
   String url = String("https://") + CLOUD_HOST + ":" + CLOUD_PORT + "/api/health";
 #else
   static WiFiClient client;
@@ -351,13 +364,26 @@ static void networkTask(void *) {
   ws.onEvent(onSocketEvent);
   ws.setReconnectInterval(0);   // we decide when to retry (exponential backoff below)
   ws.enableHeartbeat(CLOUD_PING_INTERVAL_MS, CLOUD_PONG_TIMEOUT_MS, 2);
-#if CLOUD_USE_TLS
-  ws.beginSSL(CLOUD_HOST, CLOUD_PORT, "/ws/device");   // no CA set -> encrypted, not verified
+#if CLOUD_USE_TLS && CLOUD_VERIFY_CERT
+  // Encrypted AND verified: the server must prove it is CLOUD_HOST with a certificate
+  // from one of the roots in server_ca.h, or the connection is refused.
+  ws.beginSslWithCA(CLOUD_HOST, CLOUD_PORT, "/ws/device", SERVER_ROOT_CAS);
+#elif CLOUD_USE_TLS
+  ws.beginSSL(CLOUD_HOST, CLOUD_PORT, "/ws/device");   // encrypted, NOT verified (debug only)
+  Serial.println("[cloud] WARNING: CLOUD_VERIFY_CERT is 0, the server's certificate is not checked");
 #else
   ws.begin(CLOUD_HOST, CLOUD_PORT, "/ws/device");
 #endif
 
   bool wifiWasUp = false;
+#if CLOUD_USE_TLS && CLOUD_VERIFY_CERT
+  // Certificates are only valid between two dates, so the clock must be right before
+  // the first secure connection: ask internet time servers once Wi-Fi is up.
+  bool timeSynced = false;
+  bool ntpStarted = false;
+  unsigned long ntpStartedAt = 0;
+  uint32_t failedAttempts = 0;
+#endif
   static OutMsg out;
 
   for (;;) {
@@ -373,6 +399,26 @@ static void networkTask(void *) {
     }
     wifiWasUp = wifiUp;
 
+#if CLOUD_USE_TLS && CLOUD_VERIFY_CERT
+    if (wifiUp && !timeSynced) {
+      if (!ntpStarted) {
+        configTime(0, 0, "pool.ntp.org", "time.google.com", "time.cloudflare.com");
+        ntpStarted = true;
+        ntpStartedAt = millis();
+      }
+      if (time(nullptr) > 1700000000) {          // any date after Nov 2023 means synced
+        timeSynced = true;
+        Serial.println("[cloud] Clock synced, certificates can be checked");
+      } else if (millis() - ntpStartedAt < 15000) {
+        vTaskDelay(pdMS_TO_TICKS(100));          // wait for the time before connecting
+        continue;
+      } else {
+        timeSynced = true;                       // try anyway; the log will say if it fails
+        Serial.println("[cloud] Couldn't get the time from the internet; certificate checks may fail");
+      }
+    }
+#endif
+
     if (wifiUp) {
       if (ws.idle()) {
         if (attemptInProgress) attemptFailed();
@@ -380,7 +426,18 @@ static void networkTask(void *) {
           attemptInProgress = true;
           handshakeStartedAt = millis();
           ws.loop();                     // connects (blocks this task only, up to ~5 s)
-          if (ws.idle()) attemptFailed();
+          if (ws.idle()) {
+            attemptFailed();
+#if CLOUD_USE_TLS && CLOUD_VERIFY_CERT
+            if (++failedAttempts == 5) {
+              Serial.println("[cloud] Still can't connect. If the internet works, the server's certificate may not be "
+                             "trusted: see include/server_ca.h");
+            }
+#endif
+          }
+#if CLOUD_USE_TLS && CLOUD_VERIFY_CERT
+          else failedAttempts = 0;
+#endif
         }
       } else {
         ws.loop();

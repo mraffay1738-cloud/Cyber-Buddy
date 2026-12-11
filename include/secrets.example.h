@@ -27,6 +27,8 @@
 #define CLOUD_HOST "your-app.onrender.com"
 #define CLOUD_PORT 443
 #define CLOUD_USE_TLS 1
+// The server's certificate is checked against include/server_ca.h (on by default).
+// Only for debugging a certificate problem: #define CLOUD_VERIFY_CERT 0
 // Must match DEVICE_ID and DEVICE_TOKEN on the server.
 #define CLOUD_DEVICE_ID "cyber-buddy-01"
 #define CLOUD_DEVICE_TOKEN "same-value-as-DEVICE_TOKEN-on-the-server"
